@@ -13,7 +13,7 @@ netty = "4.2.21.Final"
 google-cloud-kms = "2.106.0"
 nimbus-jose-jwt = "10.10"
 bouncycastle = "1.87"
-zstd-jni = "1.5.7-28"
+zstd-jni = "1.6.0-1"
 junit = "6.1.3"
 
 [libraries]

@@ -11,6 +11,7 @@ import io.opentelemetry.sdk.logs.export.LogRecordExporter
 import org.slf4j.LoggerFactory
 import java.net.InetSocketAddress
 import java.net.URI
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
@@ -97,6 +98,43 @@ class OtlpAuditSinkTest {
         }
 
         assertEquals("Could not send 1 audit events to the OTLP endpoint", appender.list.single().formattedMessage)
+    }
+
+    @Test
+    fun `an event that does not fit in the queue is dropped, and that is logged without its details`() {
+        val pending = LinkedBlockingQueue<CompletableResultCode>()
+        val sent = CopyOnWriteArrayList<LogRecordData>()
+        val slow = object : LogRecordExporter {
+            override fun export(logs: Collection<LogRecordData>): CompletableResultCode {
+                sent += logs
+                return CompletableResultCode().also { pending += it }
+            }
+
+            override fun flush() = CompletableResultCode.ofSuccess()
+
+            override fun shutdown() = CompletableResultCode.ofSuccess()
+        }
+        val logger = LoggerFactory.getLogger("audit.failure") as Logger
+        val appender = ListAppender<ILoggingEvent>().apply { start() }
+        logger.addAppender(appender)
+        try {
+            OtlpAuditSink(slow, queueSize = 1).use { sink ->
+                sink.emit(event)
+                sink.emit(event.copy(eventId = "event-2"))
+                assertNotNull(pending.poll(10, TimeUnit.SECONDS)).succeed()
+                sink.emit(event.copy(eventId = "event-3"))
+                assertNotNull(pending.poll(10, TimeUnit.SECONDS)).succeed()
+            }
+        } finally {
+            logger.detachAppender(appender)
+        }
+
+        assertEquals(listOf("event-1", "event-3"), sent.map { it.attributes.get(AttributeKey.stringKey("audit.event_id")) })
+        val message = appender.list.single().formattedMessage
+        assertEquals(
+            "Dropped the audit event scopeaccess.granted rejected, since 1 events are waiting to be sent to the OTLP endpoint",
+            message,
+        )
     }
 
     @Test

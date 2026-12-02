@@ -339,7 +339,8 @@ being logged. Each record has the event name `audit.log`, the fields above as at
 `service.name` `maskinporten-management` and the attributes in `AUDIT_OTLP_RESOURCE_ATTRIBUTES`, like
 `k8s.cluster.name=atkv3-prod`. With `grpc` the endpoint is the collector's address, like `http://collector:4317`. With
 `http/protobuf` it is the whole URL, like `http://collector:4318/v1/logs`. The events are sent in batches, and the
-ones not yet sent are sent when the server stops.
+ones not yet sent are sent when the server stops. At most 2048 events wait to be sent. If the endpoint is so slow that
+more are waiting, new events are dropped, and only their action and outcome are logged to `audit.failure`.
 
 The token itself is never logged. If writing or sending the event fails, the server logs that with the logger
 `audit.failure` and still answers the call.

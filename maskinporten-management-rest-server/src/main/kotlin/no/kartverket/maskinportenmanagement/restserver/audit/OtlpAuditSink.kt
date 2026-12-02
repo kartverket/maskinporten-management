@@ -15,23 +15,41 @@ import io.opentelemetry.sdk.resources.Resource
 import org.slf4j.LoggerFactory
 import java.time.Duration
 import java.time.Instant
+import java.util.concurrent.Semaphore
 
 internal class OtlpAuditSink(
     exporter: LogRecordExporter,
     resourceAttributes: Map<String, String> = emptyMap(),
+    private val queueSize: Int = QUEUE_SIZE,
 ) : AuditSink,
     AutoCloseable {
 
     constructor(config: AuditSinkConfig.Otlp) : this(exporterFor(config), config.resourceAttributes)
 
+    // The batch processor silently drops records when its queue is full. Allowing no more events than fit in the
+    // queue until they are sent means it never drops any, and that we can tell when we have to drop one
+    private val unsent = Semaphore(queueSize)
+
     private val provider: SdkLoggerProvider = SdkLoggerProvider.builder()
         .setResource(resource(resourceAttributes))
-        .addLogRecordProcessor(BatchLogRecordProcessor.builder(FailureLoggingExporter(exporter)).build())
+        .addLogRecordProcessor(
+            BatchLogRecordProcessor.builder(FailureLoggingExporter(exporter, unsent))
+                .setMaxQueueSize(queueSize)
+                .setMaxExportBatchSize(minOf(MAX_BATCH_SIZE, queueSize))
+                .build(),
+        )
         .build()
 
     private val logger: Logger = provider.get("audit")
 
     override fun emit(event: AuditEvent) {
+        if (!unsent.tryAcquire()) {
+            failureLog.error(
+                "Dropped the audit event ${event.action} ${event.outcome.value}, since $queueSize events are waiting " +
+                    "to be sent to the OTLP endpoint",
+            )
+            return
+        }
         logger.logRecordBuilder()
             .setTimestamp(Instant.now())
             .setSeverity(Severity.INFO)
@@ -45,10 +63,19 @@ internal class OtlpAuditSink(
     // Sends what is still batched, so stopping the server does not lose events
     override fun close() = provider.close()
 
-    private class FailureLoggingExporter(private val delegate: LogRecordExporter) : LogRecordExporter by delegate {
+    private class FailureLoggingExporter(
+        private val delegate: LogRecordExporter,
+        private val unsent: Semaphore,
+    ) : LogRecordExporter by delegate {
         override fun export(logs: Collection<LogRecordData>): CompletableResultCode {
-            val result = delegate.export(logs)
+            val result = try {
+                delegate.export(logs)
+            } catch (e: Exception) {
+                unsent.release(logs.size)
+                throw e
+            }
             result.whenComplete {
+                unsent.release(logs.size)
                 if (!result.isSuccess) failureLog.error("Could not send ${logs.size} audit events to the OTLP endpoint")
             }
             return result
@@ -58,6 +85,8 @@ internal class OtlpAuditSink(
     companion object {
         const val EVENT_NAME = "audit.log"
         private const val SERVICE_NAME = "maskinporten-management"
+        private const val QUEUE_SIZE = 2048
+        private const val MAX_BATCH_SIZE = 512
         private val TIMEOUT: Duration = Duration.ofSeconds(10)
         private val failureLog = LoggerFactory.getLogger("audit.failure")
 

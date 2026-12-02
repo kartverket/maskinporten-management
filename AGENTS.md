@@ -36,7 +36,8 @@ Before you finish a change:
 Follow README.md's [Getting started](README.md#-getting-started). `scripts/dev.sh` runs the server from its `local`
 source set, with a fake Digdir in `FakeDigdir.kt` and a fake filtering service in `FakeFilteringService.kt`. When the
 server starts calling Digdir in a new way, the fake must answer it as Digdir does, see Digdir's spec in
-`maskinporten-management-client/maskinporten-api.json`.
+`maskinporten-management-client/maskinporten-api.json`. The audit log is always on locally, with token issuers from
+mock-oauth2-server in `LocalIssuers.kt`, which tests reuse through `TestIssuers`.
 
 ## Conventions
 
@@ -75,12 +76,21 @@ server starts calling Digdir in a new way, the fake must answer it as Digdir doe
   they can hold our Maskinporten token. A request the caller got wrong is logged as one line at most. A stack trace
   is only for a real failure, like Digdir out of reach, Cloud KMS or the filtering service failing, or an unhandled
   exception.
+- **Audit log.** The `audit/` package is opt-in (`AUDIT_LOG_ENABLED`) and must stay generic, since the project is
+  open source: no Kartverket names or URLs in its code or defaults. A route that changes something wraps its call to
+  Digdir in `audit.write(call, action, target, detail) { ... }`, and a read in `audit.read(...)`. Name an action
+  `<feature>.<past tense>`, like `scope.deleted`. Put identifiers in `detail`, and only the names of changed fields,
+  never their values or the token. The user's token is checked before Digdir is called, and a refused token is a
+  401 (`ActorTokenException`), while an issuer out of reach is a 502 (`TokenIssuerException`). The server accepts
+  only tokens issued to itself. Read the audit ADR before widening that. A new field in an event bumps
+  `audit.version` if it changes the meaning of an existing one. Events go to an `AuditSink`: `LogbackAuditSink` or
+  `OtlpAuditSink`. Both write the same `AuditEvent.fields()`, so a new field reaches both.
 - **Server setup.** `main()` reads the settings into `AppConfig` and `DigdirConfig` and starts the server. `Application.module(...)`
   installs the plugins and adds the routes, and gets the client and the filtering as parameters. Keep that wiring in
   `module(...)`, so that tests and production run the same code.
 - **Packages.** The server's code is grouped by feature: `scopes/` and `scopeaccess/` each hold their routes
   (`Route.scopes(...)`, `Route.scopeAccess(...)`), their OpenAPI operations and their models. `problem/` holds the
-  error answers, `observability/` the call logging and the outgoing call log, and `config/`, `filtering/` and `kms/`
+  error answers, `observability/` the call logging and the outgoing call log, `audit/` the audit log, and `config/`, `filtering/` and `kms/`
   the settings, the filtering service and Cloud KMS. The root keeps `Main.kt`, `OpenApi.kt` with the parts the
   operations share, and `RequestInput.kt`. Tests sit in the package of the code they test.
 - **The OpenAPI spec is generated.** Every route has `.describe(...)`, with the operations in each feature's

@@ -1,6 +1,7 @@
 package no.kartverket.maskinportenmanagement.restserver.audit
 
 import io.ktor.server.config.MapApplicationConfig
+import java.net.URI
 import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -97,8 +98,60 @@ class AuditConfigTest {
     fun `the issuers are required when audit logging is on`() = assertRefused("audit.tokenIssuers") { load() }
 
     @Test
-    fun `only the log sink is known`() =
-        assertRefused("audit.sink must be one of log") { load("audit.tokenIssuers" to "[$entra]", "audit.sink" to "otlp") }
+    fun `the sink is the log by default`() = assertEquals(AuditSinkConfig.Log, load("audit.tokenIssuers" to "[$entra]")!!.sink)
+
+    @Test
+    fun `only the log and otlp sinks are known`() =
+        assertRefused("audit.sink must be log or otlp") { load("audit.tokenIssuers" to "[$entra]", "audit.sink" to "kafka") }
+
+    @Test
+    fun `the otlp sink reads its endpoint, protocol and resource attributes`() {
+        val sink = load(
+            "audit.tokenIssuers" to "[$entra]",
+            "audit.sink" to "otlp",
+            "audit.otlp.endpoint" to "http://collector:4318/v1/logs",
+            "audit.otlp.protocol" to "http/protobuf",
+            "audit.otlp.resourceAttributes" to " k8s.cluster.name=atkv3-prod, k8s.namespace.name = team ,",
+        )!!.sink
+
+        assertEquals(
+            AuditSinkConfig.Otlp(
+                URI("http://collector:4318/v1/logs"),
+                OtlpProtocol.HTTP_PROTOBUF,
+                mapOf("k8s.cluster.name" to "atkv3-prod", "k8s.namespace.name" to "team"),
+            ),
+            sink,
+        )
+    }
+
+    @Test
+    fun `the otlp sink uses grpc by default`() {
+        val sink = load("audit.tokenIssuers" to "[$entra]", "audit.sink" to "otlp", "audit.otlp.endpoint" to "http://collector:4317")!!.sink
+
+        assertEquals(AuditSinkConfig.Otlp(URI("http://collector:4317")), sink)
+    }
+
+    @Test
+    fun `the otlp sink needs an http endpoint`() {
+        val otlp = arrayOf("audit.tokenIssuers" to "[$entra]", "audit.sink" to "otlp")
+        assertRefused("audit.otlp.endpoint") { load(*otlp) }
+        assertRefused("audit.otlp.endpoint must be an http or https URL") { load(*otlp, "audit.otlp.endpoint" to "collector:4317") }
+    }
+
+    @Test
+    fun `the otlp protocol must be grpc or http protobuf`() = assertRefused("audit.otlp.protocol must be grpc or http/protobuf") {
+        load("audit.tokenIssuers" to "[$entra]", "audit.sink" to "otlp", "audit.otlp.endpoint" to "http://collector:4317", "audit.otlp.protocol" to "http/json")
+    }
+
+    @Test
+    fun `resource attributes must be key value pairs`() = assertRefused("had \"cluster\"") {
+        load(
+            "audit.tokenIssuers" to "[$entra]",
+            "audit.sink" to "otlp",
+            "audit.otlp.endpoint" to "http://collector:4317",
+            "audit.otlp.resourceAttributes" to "cluster",
+        )
+    }
 
     @Test
     fun `a reference to a variable that is not set names the field`() = assertRefused(

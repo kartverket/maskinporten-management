@@ -3,7 +3,7 @@
     "info": {
         "title": "Maskinporten Management REST API",
         "version": "v1",
-        "description": "Manages Kartverket's Maskinporten scopes through Digdir's API. It lists, creates, updates and deletes the\nscopes. It also lists, gives and removes organisations' access to them, and shows the changes to that access.\n\nFiltering is set for each deployment of this API. When it is on, `GET /api/scopes` and\n`GET /api/scopeaccess/scopes` only show the scopes the calling app has access to, and need the\n`X-Forwarded-Client-Cert` header. When it is off, nothing is left out. Answers use Digdir's field names, but\nonly hold the fields described here: a field Digdir adds later is left out.\n\nWhen Digdir rejects a request, this API answers with Digdir's status and explanation, in its own error format.\nThe exception is a `401`: Digdir refused this API's token, not your request, so this API answers `502`."
+        "description": "Manages Kartverket's Maskinporten scopes through Digdir's API. It lists, creates, updates and deletes the\nscopes. It also lists, gives and removes organisations' access to them, and shows the changes to that access.\n\nFiltering is set for each deployment of this API. When it is on, `GET /api/scopes` and\n`GET /api/scopeaccess/scopes` only show the scopes the calling app has access to, and need the\n`X-Forwarded-Client-Cert` header. When it is off, nothing is left out. Answers use Digdir's field names, but\nonly hold the fields described here: a field Digdir adds later is left out.\n\nWhen Digdir rejects a request, this API answers with Digdir's status and explanation, in its own error format.\nThe exception is a `401`: Digdir refused this API's token, not your request, so this API answers `502`.\n\nAudit logging is also set for each deployment. When it is on, this API logs who made each change, and can log\nreads too. To name the user, send a token issued to this API, in the `Authorization` header unless the\ndeployment names another. A deployment can require the token. Without it, the change is logged with the\ncalling app only. A token this API does not accept is answered with `401`, without calling Digdir."
     },
     "paths": {
         "/api/scopes": {
@@ -185,8 +185,37 @@
                             }
                         }
                     },
+                    "401": {
+                        "description": "Audit logging is on, and the token for the user was refused, or is required and missing. Digdir was not called.",
+                        "headers": {
+                            "X-Request-ID": {
+                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "required": true,
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "examples": {
+                                    "Unauthenticated": {
+                                        "value": {
+                                            "type": "tag:kartverket.no,2026:unauthenticated",
+                                            "title": "The token for the user was refused",
+                                            "status": 401,
+                                            "detail": "The token's issuer is not accepted"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
                     "502": {
-                        "description": "A service this API depends on failed: Digdir, Maskinporten, or Cloud KMS, which signs this API's requests for Maskinporten tokens. Your request did not cause it.",
+                        "description": "A service this API depends on failed: Digdir, Maskinporten, or Cloud KMS, which signs this API's requests for Maskinporten tokens. Your request did not cause it. With audit logging on, it can also be the issuer of the token for the user, whose keys this API could not get.",
                         "headers": {
                             "X-Request-ID": {
                                 "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
@@ -217,12 +246,26 @@
                                             "status": 502,
                                             "detail": "The call to Cloud KMS failed"
                                         }
+                                    },
+                                    "TokenIssuerError": {
+                                        "value": {
+                                            "type": "tag:kartverket.no,2026:upstream-error",
+                                            "title": "A service this API depends on failed",
+                                            "status": 502,
+                                            "detail": "The call to the token issuer failed"
+                                        }
                                     }
                                 }
                             }
                         }
                     }
-                }
+                },
+                "security": [
+                    {
+                        "userToken": []
+                    },
+                    {}
+                ]
             },
             "post": {
                 "summary": "Create a scope",
@@ -381,8 +424,37 @@
                             }
                         }
                     },
+                    "401": {
+                        "description": "Audit logging is on, and the token for the user was refused, or is required and missing. Digdir was not called.",
+                        "headers": {
+                            "X-Request-ID": {
+                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "required": true,
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "examples": {
+                                    "Unauthenticated": {
+                                        "value": {
+                                            "type": "tag:kartverket.no,2026:unauthenticated",
+                                            "title": "The token for the user was refused",
+                                            "status": 401,
+                                            "detail": "The token's issuer is not accepted"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
                     "502": {
-                        "description": "A service this API depends on failed: Digdir, Maskinporten, or Cloud KMS, which signs this API's requests for Maskinporten tokens. Your request did not cause it.",
+                        "description": "A service this API depends on failed: Digdir, Maskinporten, or Cloud KMS, which signs this API's requests for Maskinporten tokens. Your request did not cause it. With audit logging on, it can also be the issuer of the token for the user, whose keys this API could not get.",
                         "headers": {
                             "X-Request-ID": {
                                 "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
@@ -413,12 +485,26 @@
                                             "status": 502,
                                             "detail": "The call to Cloud KMS failed"
                                         }
+                                    },
+                                    "TokenIssuerError": {
+                                        "value": {
+                                            "type": "tag:kartverket.no,2026:upstream-error",
+                                            "title": "A service this API depends on failed",
+                                            "status": 502,
+                                            "detail": "The call to the token issuer failed"
+                                        }
                                     }
                                 }
                             }
                         }
                     }
-                }
+                },
+                "security": [
+                    {
+                        "userToken": []
+                    },
+                    {}
+                ]
             },
             "delete": {
                 "summary": "Delete a scope",
@@ -561,8 +647,37 @@
                             }
                         }
                     },
+                    "401": {
+                        "description": "Audit logging is on, and the token for the user was refused, or is required and missing. Digdir was not called.",
+                        "headers": {
+                            "X-Request-ID": {
+                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "required": true,
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "examples": {
+                                    "Unauthenticated": {
+                                        "value": {
+                                            "type": "tag:kartverket.no,2026:unauthenticated",
+                                            "title": "The token for the user was refused",
+                                            "status": 401,
+                                            "detail": "The token's issuer is not accepted"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
                     "502": {
-                        "description": "A service this API depends on failed: Digdir, Maskinporten, or Cloud KMS, which signs this API's requests for Maskinporten tokens. Your request did not cause it.",
+                        "description": "A service this API depends on failed: Digdir, Maskinporten, or Cloud KMS, which signs this API's requests for Maskinporten tokens. Your request did not cause it. With audit logging on, it can also be the issuer of the token for the user, whose keys this API could not get.",
                         "headers": {
                             "X-Request-ID": {
                                 "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
@@ -593,12 +708,26 @@
                                             "status": 502,
                                             "detail": "The call to Cloud KMS failed"
                                         }
+                                    },
+                                    "TokenIssuerError": {
+                                        "value": {
+                                            "type": "tag:kartverket.no,2026:upstream-error",
+                                            "title": "A service this API depends on failed",
+                                            "status": 502,
+                                            "detail": "The call to the token issuer failed"
+                                        }
                                     }
                                 }
                             }
                         }
                     }
-                }
+                },
+                "security": [
+                    {
+                        "userToken": []
+                    },
+                    {}
+                ]
             },
             "get": {
                 "summary": "List Kartverket's scopes",
@@ -745,8 +874,37 @@
                             }
                         }
                     },
+                    "401": {
+                        "description": "Audit logging is on, and the token for the user was refused, or is required and missing. Digdir was not called.",
+                        "headers": {
+                            "X-Request-ID": {
+                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "required": true,
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "examples": {
+                                    "Unauthenticated": {
+                                        "value": {
+                                            "type": "tag:kartverket.no,2026:unauthenticated",
+                                            "title": "The token for the user was refused",
+                                            "status": 401,
+                                            "detail": "The token's issuer is not accepted"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
                     "502": {
-                        "description": "A service this API depends on failed: Digdir, Maskinporten, the service that says which scopes the calling app has access to, or Cloud KMS, which signs this API's requests for Maskinporten tokens. Your request did not cause it.",
+                        "description": "A service this API depends on failed: Digdir, Maskinporten, the service that says which scopes the calling app has access to, or Cloud KMS, which signs this API's requests for Maskinporten tokens. Your request did not cause it. With audit logging on, it can also be the issuer of the token for the user, whose keys this API could not get.",
                         "headers": {
                             "X-Request-ID": {
                                 "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
@@ -785,12 +943,26 @@
                                             "status": 502,
                                             "detail": "The call to Cloud KMS failed"
                                         }
+                                    },
+                                    "TokenIssuerError": {
+                                        "value": {
+                                            "type": "tag:kartverket.no,2026:upstream-error",
+                                            "title": "A service this API depends on failed",
+                                            "status": 502,
+                                            "detail": "The call to the token issuer failed"
+                                        }
                                     }
                                 }
                             }
                         }
                     }
-                }
+                },
+                "security": [
+                    {
+                        "userToken": []
+                    },
+                    {}
+                ]
             }
         },
         "/api/scopeaccess/orgs": {
@@ -927,8 +1099,37 @@
                             }
                         }
                     },
+                    "401": {
+                        "description": "Audit logging is on, and the token for the user was refused, or is required and missing. Digdir was not called.",
+                        "headers": {
+                            "X-Request-ID": {
+                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "required": true,
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "examples": {
+                                    "Unauthenticated": {
+                                        "value": {
+                                            "type": "tag:kartverket.no,2026:unauthenticated",
+                                            "title": "The token for the user was refused",
+                                            "status": 401,
+                                            "detail": "The token's issuer is not accepted"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
                     "502": {
-                        "description": "A service this API depends on failed: Digdir, Maskinporten, or Cloud KMS, which signs this API's requests for Maskinporten tokens. Your request did not cause it.",
+                        "description": "A service this API depends on failed: Digdir, Maskinporten, or Cloud KMS, which signs this API's requests for Maskinporten tokens. Your request did not cause it. With audit logging on, it can also be the issuer of the token for the user, whose keys this API could not get.",
                         "headers": {
                             "X-Request-ID": {
                                 "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
@@ -959,12 +1160,26 @@
                                             "status": 502,
                                             "detail": "The call to Cloud KMS failed"
                                         }
+                                    },
+                                    "TokenIssuerError": {
+                                        "value": {
+                                            "type": "tag:kartverket.no,2026:upstream-error",
+                                            "title": "A service this API depends on failed",
+                                            "status": 502,
+                                            "detail": "The call to the token issuer failed"
+                                        }
                                     }
                                 }
                             }
                         }
                     }
-                }
+                },
+                "security": [
+                    {
+                        "userToken": []
+                    },
+                    {}
+                ]
             }
         },
         "/api/scopeaccess/scopes": {
@@ -1124,8 +1339,37 @@
                             }
                         }
                     },
+                    "401": {
+                        "description": "Audit logging is on, and the token for the user was refused, or is required and missing. Digdir was not called.",
+                        "headers": {
+                            "X-Request-ID": {
+                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "required": true,
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "examples": {
+                                    "Unauthenticated": {
+                                        "value": {
+                                            "type": "tag:kartverket.no,2026:unauthenticated",
+                                            "title": "The token for the user was refused",
+                                            "status": 401,
+                                            "detail": "The token's issuer is not accepted"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
                     "502": {
-                        "description": "A service this API depends on failed: Digdir, Maskinporten, the service that says which scopes the calling app has access to, or Cloud KMS, which signs this API's requests for Maskinporten tokens. Your request did not cause it.",
+                        "description": "A service this API depends on failed: Digdir, Maskinporten, the service that says which scopes the calling app has access to, or Cloud KMS, which signs this API's requests for Maskinporten tokens. Your request did not cause it. With audit logging on, it can also be the issuer of the token for the user, whose keys this API could not get.",
                         "headers": {
                             "X-Request-ID": {
                                 "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
@@ -1164,12 +1408,26 @@
                                             "status": 502,
                                             "detail": "The call to Cloud KMS failed"
                                         }
+                                    },
+                                    "TokenIssuerError": {
+                                        "value": {
+                                            "type": "tag:kartverket.no,2026:upstream-error",
+                                            "title": "A service this API depends on failed",
+                                            "status": 502,
+                                            "detail": "The call to the token issuer failed"
+                                        }
                                     }
                                 }
                             }
                         }
                     }
-                }
+                },
+                "security": [
+                    {
+                        "userToken": []
+                    },
+                    {}
+                ]
             }
         },
         "/api/scopeaccess/changelog": {
@@ -1341,8 +1599,37 @@
                             }
                         }
                     },
+                    "401": {
+                        "description": "Audit logging is on, and the token for the user was refused, or is required and missing. Digdir was not called.",
+                        "headers": {
+                            "X-Request-ID": {
+                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "required": true,
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "examples": {
+                                    "Unauthenticated": {
+                                        "value": {
+                                            "type": "tag:kartverket.no,2026:unauthenticated",
+                                            "title": "The token for the user was refused",
+                                            "status": 401,
+                                            "detail": "The token's issuer is not accepted"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
                     "502": {
-                        "description": "A service this API depends on failed: Digdir, Maskinporten, or Cloud KMS, which signs this API's requests for Maskinporten tokens. Your request did not cause it.",
+                        "description": "A service this API depends on failed: Digdir, Maskinporten, or Cloud KMS, which signs this API's requests for Maskinporten tokens. Your request did not cause it. With audit logging on, it can also be the issuer of the token for the user, whose keys this API could not get.",
                         "headers": {
                             "X-Request-ID": {
                                 "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
@@ -1373,12 +1660,26 @@
                                             "status": 502,
                                             "detail": "The call to Cloud KMS failed"
                                         }
+                                    },
+                                    "TokenIssuerError": {
+                                        "value": {
+                                            "type": "tag:kartverket.no,2026:upstream-error",
+                                            "title": "A service this API depends on failed",
+                                            "status": 502,
+                                            "detail": "The call to the token issuer failed"
+                                        }
                                     }
                                 }
                             }
                         }
                     }
-                }
+                },
+                "security": [
+                    {
+                        "userToken": []
+                    },
+                    {}
+                ]
             }
         },
         "/api/scopeaccess/{consumerOrgno}": {
@@ -1534,8 +1835,37 @@
                             }
                         }
                     },
+                    "401": {
+                        "description": "Audit logging is on, and the token for the user was refused, or is required and missing. Digdir was not called.",
+                        "headers": {
+                            "X-Request-ID": {
+                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "required": true,
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "examples": {
+                                    "Unauthenticated": {
+                                        "value": {
+                                            "type": "tag:kartverket.no,2026:unauthenticated",
+                                            "title": "The token for the user was refused",
+                                            "status": 401,
+                                            "detail": "The token's issuer is not accepted"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
                     "502": {
-                        "description": "A service this API depends on failed: Digdir, Maskinporten, or Cloud KMS, which signs this API's requests for Maskinporten tokens. Your request did not cause it.",
+                        "description": "A service this API depends on failed: Digdir, Maskinporten, or Cloud KMS, which signs this API's requests for Maskinporten tokens. Your request did not cause it. With audit logging on, it can also be the issuer of the token for the user, whose keys this API could not get.",
                         "headers": {
                             "X-Request-ID": {
                                 "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
@@ -1566,12 +1896,26 @@
                                             "status": 502,
                                             "detail": "The call to Cloud KMS failed"
                                         }
+                                    },
+                                    "TokenIssuerError": {
+                                        "value": {
+                                            "type": "tag:kartverket.no,2026:upstream-error",
+                                            "title": "A service this API depends on failed",
+                                            "status": 502,
+                                            "detail": "The call to the token issuer failed"
+                                        }
                                     }
                                 }
                             }
                         }
                     }
-                }
+                },
+                "security": [
+                    {
+                        "userToken": []
+                    },
+                    {}
+                ]
             },
             "delete": {
                 "summary": "Remove an organisation's access to a scope",
@@ -1725,8 +2069,37 @@
                             }
                         }
                     },
+                    "401": {
+                        "description": "Audit logging is on, and the token for the user was refused, or is required and missing. Digdir was not called.",
+                        "headers": {
+                            "X-Request-ID": {
+                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "required": true,
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "examples": {
+                                    "Unauthenticated": {
+                                        "value": {
+                                            "type": "tag:kartverket.no,2026:unauthenticated",
+                                            "title": "The token for the user was refused",
+                                            "status": 401,
+                                            "detail": "The token's issuer is not accepted"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
                     "502": {
-                        "description": "A service this API depends on failed: Digdir, Maskinporten, or Cloud KMS, which signs this API's requests for Maskinporten tokens. Your request did not cause it.",
+                        "description": "A service this API depends on failed: Digdir, Maskinporten, or Cloud KMS, which signs this API's requests for Maskinporten tokens. Your request did not cause it. With audit logging on, it can also be the issuer of the token for the user, whose keys this API could not get.",
                         "headers": {
                             "X-Request-ID": {
                                 "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
@@ -1757,12 +2130,26 @@
                                             "status": 502,
                                             "detail": "The call to Cloud KMS failed"
                                         }
+                                    },
+                                    "TokenIssuerError": {
+                                        "value": {
+                                            "type": "tag:kartverket.no,2026:upstream-error",
+                                            "title": "A service this API depends on failed",
+                                            "status": 502,
+                                            "detail": "The call to the token issuer failed"
+                                        }
                                     }
                                 }
                             }
                         }
                     }
-                }
+                },
+                "security": [
+                    {
+                        "userToken": []
+                    },
+                    {}
+                ]
             }
         }
     },
@@ -1811,6 +2198,7 @@
                         "enum": [
                             "tag:kartverket.no,2026:validation-error",
                             "tag:kartverket.no,2026:malformed-request",
+                            "tag:kartverket.no,2026:unauthenticated",
                             "tag:kartverket.no,2026:upstream-rejected",
                             "tag:kartverket.no,2026:not-found",
                             "tag:kartverket.no,2026:method-not-allowed",
@@ -2403,6 +2791,14 @@
                         "$ref": "#/components/schemas/PageMetadata"
                     }
                 }
+            }
+        },
+        "securitySchemes": {
+            "userToken": {
+                "scheme": "bearer",
+                "bearerFormat": "JWT",
+                "description": "A token for the user this call is made for, issued to this API. Only read when audit logging is on, to log who made the call. Some deployments require it, and some read it from another header than `Authorization`.",
+                "type": "http"
             }
         }
     }

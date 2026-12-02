@@ -22,6 +22,7 @@ internal class AuditConfig(
     val actorRequired: Boolean = false,
     val reads: Boolean = false,
     val clockSkew: Duration = DEFAULT_CLOCK_SKEW,
+    val sink: AuditSinkConfig = AuditSinkConfig.Log,
 ) {
     // The JWT verifier takes the clock skew as an Int
     init {
@@ -33,12 +34,10 @@ internal class AuditConfig(
     companion object {
         private val DEFAULT_CLOCK_SKEW: Duration = Duration.ofSeconds(60)
         private val headerName = Regex("[A-Za-z0-9-]+")
-        private val sinks = setOf("log")
 
         fun load(config: ApplicationConfig, env: (String) -> String? = System::getenv): AuditConfig? {
             if (!config.boolean("audit.enabled", default = false)) return null
-            val sink = config.optional("audit.sink") ?: "log"
-            check(sink in sinks) { "audit.sink must be one of ${sinks.joinToString()}, but was \"$sink\" (see .env.example)" }
+            val sink = AuditSinkConfig.load(config)
             val header = config.optional("audit.actorTokenHeader") ?: HttpHeaders.Authorization
             check(headerName.matches(header)) {
                 "audit.actorTokenHeader must be a header name, but was \"$header\" (see .env.example)"
@@ -49,8 +48,66 @@ internal class AuditConfig(
                 actorRequired = config.boolean("audit.actorRequired", default = false),
                 reads = config.boolean("audit.reads", default = false),
                 clockSkew = config.seconds("audit.clockSkewSeconds", default = DEFAULT_CLOCK_SKEW),
+                sink = sink,
             )
         }
+    }
+}
+
+internal sealed interface AuditSinkConfig {
+    data object Log : AuditSinkConfig
+
+    data class Otlp(
+        val endpoint: URI,
+        val protocol: OtlpProtocol = OtlpProtocol.GRPC,
+        val resourceAttributes: Map<String, String> = emptyMap(),
+    ) : AuditSinkConfig
+
+    companion object {
+        fun load(config: ApplicationConfig): AuditSinkConfig = when (val sink = config.optional("audit.sink") ?: "log") {
+            "log" -> Log
+
+            "otlp" -> Otlp(
+                endpoint = otlpEndpoint(config.required("audit.otlp.endpoint")),
+                protocol = OtlpProtocol.of(config.optional("audit.otlp.protocol") ?: OtlpProtocol.GRPC.value),
+                resourceAttributes = resourceAttributes(config.optional("audit.otlp.resourceAttributes")),
+            )
+
+            else -> error("audit.sink must be log or otlp, but was \"$sink\" $SEE")
+        }
+
+        private fun otlpEndpoint(value: String): URI {
+            val uri = runCatching { URI(value) }.getOrNull()
+            check(uri != null && uri.scheme in setOf("http", "https") && !uri.host.isNullOrEmpty()) {
+                "audit.otlp.endpoint must be an http or https URL, but was \"$value\" $SEE"
+            }
+            return uri
+        }
+
+        // The format of OTEL_RESOURCE_ATTRIBUTES: key=value pairs separated by commas
+        private fun resourceAttributes(value: String?): Map<String, String> = value.orEmpty()
+            .split(',')
+            .map(String::trim)
+            .filter(String::isNotEmpty)
+            .associate { pair ->
+                val key = pair.substringBefore('=', "").trim()
+                val attribute = pair.substringAfter('=', "").trim()
+                check(key.isNotEmpty() && attribute.isNotEmpty()) {
+                    "audit.otlp.resourceAttributes must be key=value pairs separated by commas, but had \"$pair\" $SEE"
+                }
+                key to attribute
+            }
+    }
+}
+
+internal enum class OtlpProtocol(val value: String) {
+    GRPC("grpc"),
+    HTTP_PROTOBUF("http/protobuf"),
+    ;
+
+    companion object {
+        fun of(value: String): OtlpProtocol = entries.firstOrNull { it.value == value }
+            ?: error("audit.otlp.protocol must be grpc or http/protobuf, but was \"$value\" $SEE")
     }
 }
 

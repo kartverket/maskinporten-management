@@ -3,15 +3,19 @@ package no.kartverket.maskinportenmanagement.restserver
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.openapi.Components
 import io.ktor.openapi.ExampleObject
 import io.ktor.openapi.GenericElement
 import io.ktor.openapi.Headers
+import io.ktor.openapi.HttpSecurityScheme
 import io.ktor.openapi.JsonSchema
 import io.ktor.openapi.JsonType
 import io.ktor.openapi.MediaType
 import io.ktor.openapi.OpenApiDoc
 import io.ktor.openapi.OpenApiInfo
+import io.ktor.openapi.Operation
 import io.ktor.openapi.Parameters
+import io.ktor.openapi.ReferenceOr
 import io.ktor.openapi.Responses
 import io.ktor.openapi.jsonSchema
 import io.ktor.server.application.Application
@@ -48,11 +52,21 @@ private val apiInfo = OpenApiInfo(
 
         When Digdir rejects a request, this API answers with Digdir's status and explanation, in its own error format.
         The exception is a `401`: Digdir refused this API's token, not your request, so this API answers `502`.
+
+        Audit logging is also set for each deployment. When it is on, this API logs who made each change, and can log
+        reads too. To name the user, send a token issued to this API, in the `Authorization` header unless the
+        deployment names another. A deployment can require the token. Without it, the change is logged with the
+        calling app only. A token this API does not accept is answered with `401`, without calling Digdir.
     """.trimIndent(),
 )
 
 fun Application.openApiSpec(): String =
-    openApiJson.encodeToString(OpenApiDoc(info = apiInfo) + plugin(RoutingRoot).getAllRoutes())
+    openApiJson.encodeToString(
+        OpenApiDoc(
+            info = apiInfo,
+            components = Components(securitySchemes = mapOf(USER_TOKEN to ReferenceOr.value(userTokenScheme))),
+        ) + plugin(RoutingRoot).getAllRoutes(),
+    )
 
 internal fun Parameters.Builder.scope(onlyParameter: Boolean = true) {
     query("scope") {
@@ -82,6 +96,23 @@ internal fun Parameters.Builder.clientCertificate() {
         schema = JsonSchema(type = JsonType.STRING)
     }
 }
+
+private const val USER_TOKEN = "userToken"
+
+// OpenAPI ignores a header parameter named Authorization, so the token is a security scheme. It is optional, since
+// only some deployments require it
+internal fun Operation.Builder.userToken() = security {
+    requirement(USER_TOKEN)
+    optional()
+}
+
+private val userTokenScheme = HttpSecurityScheme(
+    scheme = "bearer",
+    bearerFormat = "JWT",
+    description = "A token for the user this call is made for, issued to this API. Only read when audit logging is " +
+        "on, to log who made the call. Some deployments require it, and some read it from another header than " +
+        "`Authorization`.",
+)
 
 internal fun Parameters.Builder.requestId() {
     header(HttpHeaders.XRequestId) {
@@ -118,9 +149,24 @@ internal fun Responses.Builder.badRequest(description: String, vararg examples: 
     }
 }
 
+internal fun Responses.Builder.unauthenticated() {
+    HttpStatusCode.Unauthorized {
+        description = "Audit logging is on, and the token for the user was refused, or is required and missing. " +
+            "Digdir was not called."
+        headers { requestId() }
+        ContentType.Application.ProblemJson {
+            schema = jsonSchema<ErrorResponse>()
+            example(
+                "Unauthenticated",
+                ErrorResponse.of(ProblemType.UNAUTHENTICATED, HttpStatusCode.Unauthorized, "The token's issuer is not accepted"),
+            )
+        }
+    }
+}
+
 internal fun Responses.Builder.digdirUnreachableAndOtherStatuses(filtered: Boolean = false) {
     HttpStatusCode.BadGateway {
-        description = if (filtered) {
+        val services = if (filtered) {
             "A service this API depends on failed: Digdir, Maskinporten, the service that says which scopes the " +
                 "calling app has access to, or Cloud KMS, which signs this API's requests for Maskinporten tokens. " +
                 "Your request did not cause it."
@@ -128,6 +174,8 @@ internal fun Responses.Builder.digdirUnreachableAndOtherStatuses(filtered: Boole
             "A service this API depends on failed: Digdir, Maskinporten, or Cloud KMS, which signs this API's " +
                 "requests for Maskinporten tokens. Your request did not cause it."
         }
+        description = "$services With audit logging on, it can also be the issuer of the token for the user, whose " +
+            "keys this API could not get."
         headers { requestId() }
         ContentType.Application.ProblemJson {
             schema = jsonSchema<ErrorResponse>()
@@ -139,6 +187,10 @@ internal fun Responses.Builder.digdirUnreachableAndOtherStatuses(filtered: Boole
                 )
             }
             example("KmsError", ErrorResponse.of(ProblemType.UPSTREAM_ERROR, HttpStatusCode.BadGateway, "The call to Cloud KMS failed"))
+            example(
+                "TokenIssuerError",
+                ErrorResponse.of(ProblemType.UPSTREAM_ERROR, HttpStatusCode.BadGateway, "The call to the token issuer failed"),
+            )
         }
     }
 

@@ -100,6 +100,13 @@ dependencies {
     implementation(libs.logback.classic)
     implementation(libs.logstash.logback.encoder)
     implementation(libs.google.cloud.kms)
+    implementation(libs.nimbus.jose.jwt)
+    implementation(platform(libs.opentelemetry.bom))
+    implementation(libs.opentelemetry.sdk)
+    implementation(libs.opentelemetry.exporter.otlp)
+
+    // Plays Entra ID and Tokendings for local runs, so a local run can send tokens to be audit logged
+    "localImplementation"(libs.mock.oauth2.server)
 
     testImplementation(kotlin("test"))
     testImplementation(platform(libs.junit.bom))
@@ -107,6 +114,7 @@ dependencies {
     testImplementation(ktorLibs.server.testHost)
     testImplementation(libs.google.cloud.kms.grpc)
     testImplementation(testFixtures(project(":maskinporten-management-client")))
+    testImplementation(libs.mock.oauth2.server)
 }
 
 jib {

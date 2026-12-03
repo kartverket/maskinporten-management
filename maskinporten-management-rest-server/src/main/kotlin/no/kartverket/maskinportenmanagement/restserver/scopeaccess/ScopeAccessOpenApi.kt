@@ -25,6 +25,8 @@ import no.kartverket.maskinportenmanagement.restserver.orgnr
 import no.kartverket.maskinportenmanagement.restserver.problem.ValidationCode
 import no.kartverket.maskinportenmanagement.restserver.requestId
 import no.kartverket.maskinportenmanagement.restserver.scope
+import no.kartverket.maskinportenmanagement.restserver.unauthenticated
+import no.kartverket.maskinportenmanagement.restserver.userToken
 import no.kartverket.maskinportenmanagement.restserver.validationError
 import kotlin.time.Instant
 
@@ -48,6 +50,8 @@ internal val scopeAccessOrgsOperation: Operation.Builder.() -> Unit = {
         requestId()
     }
 
+    userToken()
+
     responses {
         HttpStatusCode.OK {
             description = "The organisations given access to the scope. Check `state`: only `APPROVED` means access."
@@ -59,6 +63,7 @@ internal val scopeAccessOrgsOperation: Operation.Builder.() -> Unit = {
         }
 
         badRequest(INVALID_SCOPE, missingScopeExample)
+        unauthenticated()
         digdirUnreachableAndOtherStatuses()
     }
 }
@@ -79,6 +84,8 @@ internal val scopeAccessScopesOperation: Operation.Builder.() -> Unit = {
         clientCertificate()
         requestId()
     }
+
+    userToken()
 
     responses {
         HttpStatusCode.OK {
@@ -102,6 +109,7 @@ internal val scopeAccessScopesOperation: Operation.Builder.() -> Unit = {
             ),
             missingClientCertificateExample,
         )
+        unauthenticated()
         digdirUnreachableAndOtherStatuses(filtered = true)
     }
 }
@@ -142,6 +150,8 @@ internal val scopeAccessChangelogOperation: Operation.Builder.() -> Unit = {
         requestId()
     }
 
+    userToken()
+
     responses {
         HttpStatusCode.OK {
             description = "One page of the changes."
@@ -159,6 +169,7 @@ internal val scopeAccessChangelogOperation: Operation.Builder.() -> Unit = {
             missingScopeExample,
             "InvalidPage" to validationError("page", ValidationCode.INVALID_FORMAT, "page must be a whole number of 0 or more"),
         )
+        unauthenticated()
         digdirUnreachableAndOtherStatuses()
     }
 }
@@ -173,6 +184,8 @@ internal val scopeAccessGrantOperation: Operation.Builder.() -> Unit = {
         requestId()
     }
 
+    userToken()
+
     responses {
         HttpStatusCode.OK {
             description = "The access that was given."
@@ -184,6 +197,7 @@ internal val scopeAccessGrantOperation: Operation.Builder.() -> Unit = {
         }
 
         badRequest(INVALID_ORGNO_OR_SCOPE, invalidOrganisationNumberExample, missingScopeExample)
+        unauthenticated()
         digdirUnreachableAndOtherStatuses()
     }
 }
@@ -199,6 +213,8 @@ internal val scopeAccessRemoveOperation: Operation.Builder.() -> Unit = {
         requestId()
     }
 
+    userToken()
+
     responses {
         HttpStatusCode.OK {
             description = "The access that was removed."
@@ -210,6 +226,7 @@ internal val scopeAccessRemoveOperation: Operation.Builder.() -> Unit = {
         }
 
         badRequest(INVALID_ORGNO_OR_SCOPE, invalidOrganisationNumberExample, missingScopeExample)
+        unauthenticated()
         digdirUnreachableAndOtherStatuses()
     }
 }

@@ -30,17 +30,17 @@ class Audit internal constructor(
     ): T {
         if (config == null) return block()
         val actor = actorFor(call, config)
+        val event = Event(call, action, target, detail, actor)
         val result = try {
             block()
         } catch (e: DigdirErrorResponseException) {
-            val outcome = if (e.statusCode in 400..499) Outcome.REJECTED else Outcome.ERROR
-            emit(call, action, outcome, e.statusCode, target, detail, actor)
+            emit(event, Outcome.FAILURE, statusCode = e.statusCode)
             throw e
         } catch (e: Throwable) {
-            emit(call, action, Outcome.ERROR, null, target, detail, actor)
+            emit(event, Outcome.FAILURE, errorType = e::class.simpleName ?: e.javaClass.name)
             throw e
         }
-        emit(call, action, Outcome.SUCCESS, null, target, detail, actor)
+        emit(event, Outcome.SUCCESS)
         return result
     }
 
@@ -66,32 +66,33 @@ class Audit internal constructor(
         return withContext(Dispatchers.IO) { tokens.actorFrom(token, workload) }
     }
 
-    private fun emit(
-        call: ApplicationCall,
-        action: String,
-        outcome: Outcome,
-        statusCode: Int?,
-        target: AuditTarget,
-        detail: Map<String, String>,
-        actor: Actor,
-    ) {
-        val event = AuditEvent(
+    private class Event(
+        val call: ApplicationCall,
+        val action: String,
+        val target: AuditTarget,
+        val detail: Map<String, String>,
+        val actor: Actor,
+    )
+
+    private fun emit(event: Event, outcome: Outcome, statusCode: Int? = null, errorType: String? = null) {
+        val auditEvent = AuditEvent(
             eventId = UUID.randomUUID().toString(),
-            action = action,
+            action = event.action,
             outcome = outcome,
             statusCode = statusCode,
-            target = target,
-            detail = detail,
-            actor = actor,
-            intRequestId = call.callId,
-            extRequestId = externalRequestId(call),
+            errorType = errorType,
+            target = event.target,
+            detail = event.detail,
+            actor = event.actor,
+            intRequestId = event.call.callId,
+            extRequestId = externalRequestId(event.call),
             digdirEnvironment = digdirEnvironment,
         )
         // The change is already made in Digdir, so a failure to log it must not turn the answer into an error
         try {
-            sink.emit(event)
+            sink.emit(auditEvent)
         } catch (e: Exception) {
-            failureLog.error("Could not write audit event ${event.eventId} for ${event.action} ${event.outcome.value}", e)
+            failureLog.error("Could not write audit event ${auditEvent.eventId} for ${auditEvent.action} ${auditEvent.outcome.value}", e)
         }
     }
 

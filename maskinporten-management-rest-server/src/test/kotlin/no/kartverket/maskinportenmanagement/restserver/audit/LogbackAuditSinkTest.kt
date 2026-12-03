@@ -18,8 +18,9 @@ class LogbackAuditSinkTest {
     private val event = AuditEvent(
         eventId = "event-1",
         action = "scope.deleted",
-        outcome = Outcome.REJECTED,
+        outcome = Outcome.FAILURE,
         statusCode = 409,
+        errorType = null,
         target = AuditTarget.scope("kartverk:demo.read"),
         detail = mapOf("fields" to "active"),
         actor = Actor.workload(WORKLOAD),
@@ -50,9 +51,9 @@ class LogbackAuditSinkTest {
 
         assertEquals(JsonPrimitive("audit"), json["log_type"])
         assertEquals(JsonPrimitive("audit"), json["logger_name"])
-        assertEquals(JsonPrimitive("Audit: scope.deleted rejected"), json["message"])
+        assertEquals(JsonPrimitive("Audit: scope.deleted failure"), json["message"])
         assertEquals(JsonPrimitive("scope.deleted"), json["audit.action"])
-        assertEquals(JsonPrimitive("rejected"), json["audit.outcome"])
+        assertEquals(JsonPrimitive("failure"), json["audit.outcome"])
         assertEquals(JsonPrimitive(409), json["audit.status_code"])
         assertEquals(JsonPrimitive("kartverk:demo.read"), json["audit.target.id"])
         assertEquals(JsonPrimitive("active"), json["audit.detail.fields"])

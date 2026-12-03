@@ -273,8 +273,8 @@ your own file. The server refuses to start if that path is not a file.
 ### Audit log
 
 The audit log is off unless `AUDIT_LOG_ENABLED=true`. When it is on, every change to a scope or to who has access to
-one is logged by the logger `audit`, as one line with `"log_type": "audit"` and the fields below. Reads are logged
-too when `AUDIT_READS=true`.
+one is logged by the logger `audit`, as one line with `"log_type": "audit"` and the fields below, once Digdir has
+answered or the call to it has failed. Reads are logged too when `AUDIT_READS=true`.
 
 The server still does no authorization. A calling app that wants its users in the audit log sends a token for the
 user, issued to this server: an Entra ID on-behalf-of token, or a token exchanged with
@@ -319,8 +319,9 @@ tokens (`requestedAccessTokenVersion: 2`).
 | `audit.event_id`               | A new UUID for each event                                                       |
 | `audit.version`                | The version of these fields, `1`                                                |
 | `audit.action`                 | Like `scope.created` or `scopeaccess.granted`                                   |
-| `audit.outcome`                | `success`, `rejected` (Digdir answered 4xx) or `error`                          |
-| `audit.status_code`            | Digdir's status, when it was not a success                                      |
+| `audit.outcome`                | `success` or `failure`                                                          |
+| `audit.status_code`            | Digdir's status, when Digdir answered with an error                             |
+| `audit.error_type`             | The type of the error, like `DigdirException`, when the call failed without an answer from Digdir |
 | `audit.target.type`, `.id`     | `scope` or `organization`, and its name or number                               |
 | `audit.detail.*`               | Like `consumer_orgno`, or the names (never the values) of the fields changed. Names Digdir does not know are only counted, in `unknown_fields` |
 | `audit.actor.type`             | `user`, or `workload` without a token                                           |

@@ -79,7 +79,8 @@ mock-oauth2-server in `LocalIssuers.kt`, which tests reuse through `TestIssuers`
   exception.
 - **Audit log.** The `audit/` package is opt-in (`AUDIT_LOG_ENABLED`) and must stay generic, since the project is
   open source: no Kartverket names or URLs in its code or defaults. A route that changes something wraps its call to
-  Digdir in `audit.write(call, action, target, detail) { ... }`, and a read in `audit.read(...)`. Name an action
+  Digdir in `audit.write(call, action, target, detail) { ... }`, and a read in `audit.read(...)`. It writes a `success`
+  or `failure` event after the call. Name an action
   `<feature>.<past tense>`, like `scope.deleted`. Put identifiers in `detail`, and only the names of changed fields,
   never their values or the token. The user's token is checked before Digdir is called, and a refused token is a
   401 (`ActorTokenException`), while an issuer out of reach is a 502 (`TokenIssuerException`). The server accepts

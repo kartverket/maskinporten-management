@@ -25,8 +25,9 @@ class OtlpAuditSinkTest {
     private val event = AuditEvent(
         eventId = "event-1",
         action = "scopeaccess.granted",
-        outcome = Outcome.REJECTED,
+        outcome = Outcome.FAILURE,
         statusCode = 409,
+        errorType = null,
         target = AuditTarget.scope("kartverk:demo.read"),
         detail = mapOf("consumer_orgno" to "311718371"),
         actor = Actor.workload(WORKLOAD),
@@ -56,11 +57,11 @@ class OtlpAuditSinkTest {
         val record = sent()
 
         assertEquals(OtlpAuditSink.EVENT_NAME, record.eventName)
-        assertEquals("Audit: scopeaccess.granted rejected", record.bodyValue?.asString())
+        assertEquals("Audit: scopeaccess.granted failure", record.bodyValue?.asString())
         assertEquals("audit", record.instrumentationScopeInfo.name)
         val attributes = record.attributes
         assertEquals("scopeaccess.granted", attributes.get(AttributeKey.stringKey("audit.action")))
-        assertEquals("rejected", attributes.get(AttributeKey.stringKey("audit.outcome")))
+        assertEquals("failure", attributes.get(AttributeKey.stringKey("audit.outcome")))
         assertEquals(409L, attributes.get(AttributeKey.longKey("audit.status_code")))
         assertEquals("311718371", attributes.get(AttributeKey.stringKey("audit.detail.consumer_orgno")))
         assertEquals(WORKLOAD, attributes.get(AttributeKey.stringKey("audit.actor.workload")))
@@ -133,7 +134,7 @@ class OtlpAuditSinkTest {
         assertEquals(listOf("event-1", "event-3"), sent.map { it.attributes.get(AttributeKey.stringKey("audit.event_id")) })
         val message = appender.list.single().formattedMessage
         assertEquals(
-            "Dropped the audit event scopeaccess.granted rejected, since 1 events are waiting to be sent to the OTLP endpoint",
+            "Dropped the audit event scopeaccess.granted failure, since 1 events are waiting to be sent to the OTLP endpoint",
             message,
         )
     }

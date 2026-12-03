@@ -33,6 +33,7 @@ import no.kartverket.maskinportenmanagement.restserver.filtering.ExternalFilteri
 import no.kartverket.maskinportenmanagement.restserver.problem.ProblemType
 import no.kartverket.maskinportenmanagement.restserver.testServer
 import org.slf4j.LoggerFactory
+import java.io.IOException
 import java.net.URI
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -132,21 +133,26 @@ class AuditTest {
     }
 
     @Test
-    fun `a change Digdir rejects is logged as rejected, with Digdir's status`() =
+    fun `a change Digdir answers with an error is logged as a failure, with Digdir's status`() =
         auditTest(digdir = { json(409, """{"error": "conflict"}""") }) {
             client.delete("/api/scopes?scope=kartverk:demo.read") { fromApp(issuers.obo()) }
 
             val event = events.single()
-            assertEquals(Outcome.REJECTED, event.outcome)
+            assertEquals(Outcome.FAILURE, event.outcome)
             assertEquals(409, event.statusCode)
+            assertNull(event.errorType)
         }
 
     @Test
-    fun `a change that fails is logged as an error`() = auditTest(digdir = { json(500, "{}") }) {
-        assertEquals(HttpStatusCode.BadGateway, client.delete("/api/scopes?scope=kartverk:demo.read") { fromApp(issuers.obo()) }.status)
+    fun `a change Digdir does not answer is logged as a failure, with the type of the error`() =
+        auditTest(digdir = { throw IOException("Connection refused") }) {
+            assertEquals(HttpStatusCode.BadGateway, client.delete("/api/scopes?scope=kartverk:demo.read") { fromApp(issuers.obo()) }.status)
 
-        assertEquals(Outcome.ERROR, events.single().outcome)
-    }
+            val event = events.single()
+            assertEquals(Outcome.FAILURE, event.outcome)
+            assertNull(event.statusCode)
+            assertEquals("DigdirException", event.errorType)
+        }
 
     @Test
     fun `a new scope is logged with the name Digdir makes from prefix and subscope`() = auditTest {
@@ -215,13 +221,14 @@ class AuditTest {
     }
 
     @Test
-    fun `a read whose filtering fails is logged as an error`() =
+    fun `a read whose filtering fails is logged as a failure`() =
         auditTest(reads = true, filtering = failingFiltering, digdir = { json(200, jsonList()) }) {
             client.get("/api/scopes") { fromApp(issuers.obo()) }
             client.get("/api/scopeaccess/scopes?orgnr=311718371") { fromApp(issuers.obo()) }
 
             assertEquals(listOf("scope.listed", "scopeaccess.listed"), events.map { it.action })
-            assertEquals(listOf(Outcome.ERROR, Outcome.ERROR), events.map { it.outcome })
+            assertEquals(listOf(Outcome.FAILURE, Outcome.FAILURE), events.map { it.outcome })
+            assertEquals(listOf("ExternalFilteringException", "ExternalFilteringException"), events.map { it.errorType })
         }
 
     @Test

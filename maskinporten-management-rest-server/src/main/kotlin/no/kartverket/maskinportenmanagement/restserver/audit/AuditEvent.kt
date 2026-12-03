@@ -7,8 +7,7 @@ import org.slf4j.LoggerFactory
 
 internal enum class Outcome(val value: String) {
     SUCCESS("success"),
-    REJECTED("rejected"),
-    ERROR("error"),
+    FAILURE("failure"),
 }
 
 internal data class AuditTarget(val type: String, val id: String?) {
@@ -28,6 +27,7 @@ internal data class AuditEvent(
     val action: String,
     val outcome: Outcome,
     val statusCode: Int?,
+    val errorType: String?,
     val target: AuditTarget,
     val detail: Map<String, String>,
     val actor: Actor,
@@ -41,6 +41,7 @@ internal data class AuditEvent(
         put("audit.action", action)
         put("audit.outcome", outcome.value)
         statusCode?.let { put("audit.status_code", it) }
+        errorType?.let { put("audit.error_type", it) }
         put("audit.target.type", target.type)
         target.id?.let { put("audit.target.id", it) }
         detail.forEach { (key, value) -> put("audit.detail.$key", value) }

@@ -67,16 +67,21 @@ internal class OtlpAuditSink(
         private val delegate: LogRecordExporter,
         private val unsent: Semaphore,
     ) : LogRecordExporter by delegate {
+        // Only the exception's class is logged, since its message could hold the records, and they can name the user
         override fun export(logs: Collection<LogRecordData>): CompletableResultCode {
             val result = try {
                 delegate.export(logs)
             } catch (e: Exception) {
                 unsent.release(logs.size)
-                throw e
+                failureLog.error("Could not send ${logs.size} audit events to the OTLP endpoint: ${e.javaClass.name}")
+                return CompletableResultCode.ofFailure()
             }
             result.whenComplete {
                 unsent.release(logs.size)
-                if (!result.isSuccess) failureLog.error("Could not send ${logs.size} audit events to the OTLP endpoint")
+                if (!result.isSuccess) {
+                    val cause = result.failureThrowable?.let { ": ${it.javaClass.name}" }.orEmpty()
+                    failureLog.error("Could not send ${logs.size} audit events to the OTLP endpoint$cause")
+                }
             }
             return result
         }

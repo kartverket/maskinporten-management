@@ -103,6 +103,30 @@ class OtlpAuditSinkTest {
     }
 
     @Test
+    fun `an exporter that throws is logged with only the type of the error, since its message could name the user`() {
+        val throwing = object : LogRecordExporter {
+            override fun export(logs: Collection<LogRecordData>): CompletableResultCode =
+                throw IllegalStateException("Could not send ${logs.map { it.attributes }}")
+
+            override fun flush() = CompletableResultCode.ofSuccess()
+
+            override fun shutdown() = CompletableResultCode.ofSuccess()
+        }
+        val logger = LoggerFactory.getLogger("audit.failure") as Logger
+        val appender = ListAppender<ILoggingEvent>().apply { start() }
+        logger.addAppender(appender)
+        try {
+            OtlpAuditSink(throwing).use { it.emit(event) }
+        } finally {
+            logger.detachAppender(appender)
+        }
+
+        val line = appender.list.single()
+        assertEquals("Could not send 1 audit events to the OTLP endpoint: java.lang.IllegalStateException", line.formattedMessage)
+        assertNull(line.throwableProxy)
+    }
+
+    @Test
     fun `an event that does not fit in the queue is dropped, and that is logged without its details`() {
         val pending = LinkedBlockingQueue<CompletableResultCode>()
         val sent = CopyOnWriteArrayList<LogRecordData>()

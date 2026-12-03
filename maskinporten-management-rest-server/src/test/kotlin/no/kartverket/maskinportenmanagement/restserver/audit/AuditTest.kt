@@ -273,8 +273,25 @@ class AuditTest {
         }
 
     @Test
-    fun `a sink that fails does not fail the change`() = auditTest(audit = Audit(issuers.config(), { error("down") }, null)) {
-        assertEquals(HttpStatusCode.OK, client.delete("/api/scopes?scope=kartverk:demo.read") { fromApp(issuers.obo()) }.status)
+    fun `an audit log that is down does not fail the change, and the failure is logged without the user`() {
+        val failure = LoggerFactory.getLogger("audit.failure") as Logger
+        val appender = ListAppender<ILoggingEvent>().apply { start() }
+        failure.addAppender(appender)
+        try {
+            val audit = Audit(issuers.config(intent = true), { error("Could not send ${it.fields()}") }, null)
+            auditTest(audit = audit) {
+                assertEquals(HttpStatusCode.OK, client.delete("/api/scopes?scope=kartverk:demo.read") { fromApp(issuers.obo()) }.status)
+            }
+        } finally {
+            failure.detachAppender(appender)
+        }
+
+        assertEquals(1, sent.size)
+        val lines = appender.list.map { it.formattedMessage }
+        assertEquals(2, lines.size, "expected the attempt and the result, got: $lines")
+        assertTrue(lines.all { "scope.deleted" in it && "IllegalStateException" in it }, "got: $lines")
+        assertTrue(lines.none { USERNAME in it || USER_OID in it }, "got: $lines")
+        assertTrue(appender.list.all { it.throwableProxy == null })
     }
 
     @Test

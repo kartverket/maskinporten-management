@@ -89,11 +89,18 @@ class Audit internal constructor(
             extRequestId = externalRequestId(event.call),
             digdirEnvironment = digdirEnvironment,
         )
-        // The change is already made in Digdir, so a failure to log it must not turn the answer into an error
+        // An audit log that is down must never fail the call. Only the exception's class is logged, since its message
+        // could hold the event's fields, and they can name the user
         try {
             sink.emit(auditEvent)
         } catch (e: Exception) {
-            failureLog.error("Could not write audit event ${auditEvent.eventId} for ${auditEvent.action} ${auditEvent.outcome.value}", e)
+            failureLog.error(
+                "Could not write the audit event {} for {} {}: {}",
+                auditEvent.eventId,
+                auditEvent.action,
+                outcome.value,
+                e.javaClass.name,
+            )
         }
     }
 

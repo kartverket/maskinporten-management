@@ -67,6 +67,16 @@ By default the sink is the server's own log, through the logger `audit` with `"l
 same place as the other logs. With `AUDIT_LOG_SINK=otlp` the events are sent as OpenTelemetry log records to an OTLP
 endpoint instead, for an operator who keeps audit logs apart from the other logs.
 
+Writing an event is best effort, and a failure to write one never fails a call. A refused token or an issuer out of
+reach still does, since it is checked before Digdir is called. Every call to Digdir is followed by a `success` or
+`failure` event, and with `AUDIT_INTENT=true` it is also preceded by an `attempted` event, so a change is on record
+even if the server stops before its result is logged. With the OTLP sink that holds only once the attempt has been
+sent, since events are queued in memory and lost if the server crashes. The OTLP exporter retries a failed batch for a
+short while, but the server keeps no state, so an event that still cannot be written is not kept for a later retry.
+Instead the failure is logged to `audit.failure` without anything that could name the user. Refusing the
+call instead would make the audit log's backend a dependency of every change, and once Digdir has made a change,
+answering with an error would only make the caller try it again.
+
 ### Positive Consequences
 
 * The audit log names the user with an identity the server checked, and that was issued for this server.
@@ -82,6 +92,7 @@ endpoint instead, for an operator who keeps audit logs apart from the other logs
   exchanging app had a token for that user. The server trusts tokendings and the apps it lets exchange.
 * An app's own token is refused, so jobs without a user are logged only as their workload.
 * Refused tokens are not audited, only answered with 401 and logged as one info line.
+* An event can be lost when the audit log's backend is down or the server stops, and only `audit.failure` shows it.
 
 ## Pros and Cons of the Options
 

@@ -350,8 +350,9 @@ being logged. Each record has the event name `audit.log`, the fields above as at
 ones not yet sent are sent when the server stops. At most 2048 events wait to be sent. If the endpoint is so slow that
 more are waiting, new events are dropped, and only their action and outcome are logged to `audit.failure`.
 
-The token itself is never logged. If writing or sending the event fails, the server logs that with the logger
-`audit.failure` and still answers the call.
+The token itself is never logged. A failure to write an event never fails a call: if writing or sending one fails, the
+server logs that with the logger `audit.failure`, with only the event's id, action and outcome, or the number of
+events, and the type of the error. Nothing that could name the user is logged there, and the call is answered as usual.
 
 ---
 

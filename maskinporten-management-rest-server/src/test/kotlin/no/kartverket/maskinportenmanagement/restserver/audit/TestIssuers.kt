@@ -28,7 +28,8 @@ internal class TestIssuers : AutoCloseable {
 
     val tokendings: String get() = server.issuerUrl("tokendings").toString()
 
-    fun config(actorRequired: Boolean = false, reads: Boolean = false) = localAuditConfig(server, actorRequired, reads)
+    fun config(actorRequired: Boolean = false, reads: Boolean = false, intent: Boolean = false) =
+        localAuditConfig(server, actorRequired, reads, intent)
 
     fun obo(claims: Map<String, Any> = userClaims, audience: String = LOCAL_AUDIENCE_ENTRA, expirySeconds: Long = 3600): String =
         issue("entra", audience, claims, expirySeconds)

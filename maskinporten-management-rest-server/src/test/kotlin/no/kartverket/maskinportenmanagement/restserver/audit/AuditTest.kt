@@ -57,7 +57,8 @@ class AuditTest {
     private fun auditTest(
         actorRequired: Boolean = false,
         reads: Boolean = false,
-        audit: Audit = Audit(issuers.config(actorRequired, reads), { events += it }, "TEST"),
+        intent: Boolean = false,
+        audit: Audit = Audit(issuers.config(actorRequired, reads, intent), { events += it }, "TEST"),
         digdir: (OutgoingRequest) -> OutgoingResponse = { json(200, digdirScope("kartverk:demo.read")) },
         filtering: ExternalFiltering = ExternalFiltering(null),
         block: suspend ApplicationTestBuilder.() -> Unit,
@@ -153,6 +154,37 @@ class AuditTest {
             assertNull(event.statusCode)
             assertEquals("DigdirException", event.errorType)
         }
+
+    @Test
+    fun `with intent on, the attempt is logged before Digdir is called, and then its result`() {
+        val calledBefore = mutableListOf<Boolean>()
+        val audit = Audit(issuers.config(intent = true), { calledBefore += sent.isNotEmpty(); events += it }, "TEST")
+        auditTest(audit = audit) {
+            client.delete("/api/scopes?scope=kartverk:demo.read") { fromApp(issuers.obo()) }
+        }
+
+        assertEquals(listOf(Outcome.ATTEMPTED, Outcome.SUCCESS), events.map { it.outcome })
+        assertEquals(listOf(false, true), calledBefore)
+        assertEquals(1, events.map { it.intRequestId }.distinct().size)
+        assertEquals(events[0].actor, events[1].actor)
+        assertEquals(events[0].target, events[1].target)
+    }
+
+    @Test
+    fun `with intent on, a failed change is logged as attempted and then failed`() =
+        auditTest(intent = true, digdir = { json(409, """{"error": "conflict"}""") }) {
+            client.delete("/api/scopes?scope=kartverk:demo.read") { fromApp(issuers.obo()) }
+
+            assertEquals(listOf(Outcome.ATTEMPTED, Outcome.FAILURE), events.map { it.outcome })
+        }
+
+    @Test
+    fun `with intent on, a refused token logs no attempt`() = auditTest(intent = true) {
+        client.delete("/api/scopes?scope=kartverk:demo.read") { fromApp(issuers.obo(audience = "another-app")) }
+
+        assertTrue(events.isEmpty())
+        assertTrue(sent.isEmpty())
+    }
 
     @Test
     fun `a new scope is logged with the name Digdir makes from prefix and subscope`() = auditTest {

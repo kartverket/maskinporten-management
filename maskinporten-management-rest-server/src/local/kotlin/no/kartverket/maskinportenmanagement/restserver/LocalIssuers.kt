@@ -53,7 +53,7 @@ internal fun localIssuers(port: Int = LOCAL_ISSUER_PORT): MockOAuth2Server {
     return server
 }
 
-internal fun localAuditConfig(server: MockOAuth2Server, actorRequired: Boolean, reads: Boolean): AuditConfig {
+internal fun localAuditConfig(server: MockOAuth2Server, actorRequired: Boolean, reads: Boolean, intent: Boolean): AuditConfig {
     val entra = TokenIssuerConfig(
         name = "entra",
         issuer = server.issuerUrl("entra").toString(),
@@ -72,5 +72,5 @@ internal fun localAuditConfig(server: MockOAuth2Server, actorRequired: Boolean, 
         clientClaim = "client_id",
         exchangeFor = listOf("entra"),
     )
-    return AuditConfig(listOf(entra, tokendings), actorRequired = actorRequired, reads = reads)
+    return AuditConfig(listOf(entra, tokendings), actorRequired = actorRequired, reads = reads, intent = intent)
 }

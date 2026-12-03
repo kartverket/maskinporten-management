@@ -65,12 +65,14 @@ class AuditConfigTest {
             "audit.actorTokenHeader" to "X-User-Token",
             "audit.actorRequired" to "true",
             "audit.reads" to "true",
+            "audit.intent" to "true",
             "audit.clockSkewSeconds" to "10",
         )!!
 
         assertEquals("X-User-Token", config.actorTokenHeader)
         assertEquals(true, config.actorRequired)
         assertEquals(true, config.reads)
+        assertEquals(true, config.intent)
         assertEquals(Duration.ofSeconds(10), config.clockSkew)
         val (entra, tokendings) = config.tokenIssuers
         assertEquals("https://login.microsoftonline.com/tenant/v2.0", entra.issuer)
@@ -85,6 +87,7 @@ class AuditConfigTest {
         assertEquals("Authorization", config.actorTokenHeader)
         assertEquals(false, config.actorRequired)
         assertEquals(false, config.reads)
+        assertEquals(false, config.intent)
         assertEquals(Duration.ofSeconds(60), config.clockSkew)
     }
 

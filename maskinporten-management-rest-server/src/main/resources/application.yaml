@@ -24,6 +24,7 @@ audit:
   actorTokenHeader: "$?AUDIT_ACTOR_TOKEN_HEADER"
   actorRequired: "$?AUDIT_ACTOR_REQUIRED"
   reads: "$?AUDIT_READS"
+  intent: "$?AUDIT_INTENT"
   clockSkewSeconds: "$?AUDIT_CLOCK_SKEW_SECONDS"
   otlp:
     endpoint: "$?AUDIT_OTLP_ENDPOINT"

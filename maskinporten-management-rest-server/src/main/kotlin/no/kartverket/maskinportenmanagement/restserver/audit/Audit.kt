@@ -31,6 +31,7 @@ class Audit internal constructor(
         if (config == null) return block()
         val actor = actorFor(call, config)
         val event = Event(call, action, target, detail, actor)
+        if (config.intent) emit(event, Outcome.ATTEMPTED)
         val result = try {
             block()
         } catch (e: DigdirErrorResponseException) {

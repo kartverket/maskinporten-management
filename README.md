@@ -117,8 +117,8 @@ TOKEN=$(curl -s localhost:8081/entra/token -d grant_type=client_credentials -d c
 curl -i -X DELETE -H "Authorization: Bearer $TOKEN" 'localhost:8080/api/scopes?scope=kartverk:tilgangsstyring/demo.read'
 ```
 
-The audit line in the server's log then names the user `ola.nordmann@kartverket.no`. Set `AUDIT_ACTOR_REQUIRED=true` or
-`AUDIT_READS=true` in `.env` to try those settings.
+The audit line in the server's log then names the user `ola.nordmann@kartverket.no`. Set `AUDIT_ACTOR_REQUIRED=true`,
+`AUDIT_READS=true` or `AUDIT_INTENT=true` in `.env` to try those settings.
 
 ---
 
@@ -249,6 +249,7 @@ The server picks one with `DIGDIR_ENVIRONMENT`.
 | `AUDIT_ACTOR_TOKEN_HEADER`            | no                   | `Authorization` | The header with the user's token                                         |
 | `AUDIT_ACTOR_REQUIRED`                | no                   | `false` | Whether a change without a user's token is refused with 401                      |
 | `AUDIT_READS`                         | no                   | `false` | Whether reads are audited too, not only changes                                  |
+| `AUDIT_INTENT`                        | no                   | `false` | Whether an event is also written before Digdir is called                         |
 | `AUDIT_CLOCK_SKEW_SECONDS`            | no                   | `60`    | How far the clocks of the server and the issuers may differ                      |
 | `AUDIT_LOG_SINK`                      | no                   | `log`   | Where audit events go: `log`, the server's own log, or `otlp`                    |
 | `AUDIT_OTLP_ENDPOINT`                 | when the sink is `otlp` | -    | The OTLP endpoint for audit events, like `http://collector:4317`                 |
@@ -274,7 +275,11 @@ your own file. The server refuses to start if that path is not a file.
 
 The audit log is off unless `AUDIT_LOG_ENABLED=true`. When it is on, every change to a scope or to who has access to
 one is logged by the logger `audit`, as one line with `"log_type": "audit"` and the fields below, once Digdir has
-answered or the call to it has failed. Reads are logged too when `AUDIT_READS=true`.
+answered or the call to it has failed. Reads are logged too when `AUDIT_READS=true`. With `AUDIT_INTENT=true`,
+an event with the outcome `attempted` is also written just before Digdir is called, so a change is on record even if
+the server stops before its result is logged. With `AUDIT_LOG_SINK=otlp` that holds only once the attempt has been
+sent, since events still waiting to be sent are lost if the server crashes. The attempt and its result have the same
+`audit.context.int_request_id`.
 
 The server still does no authorization. A calling app that wants its users in the audit log sends a token for the
 user, issued to this server: an Entra ID on-behalf-of token, or a token exchanged with
@@ -319,7 +324,7 @@ tokens (`requestedAccessTokenVersion: 2`).
 | `audit.event_id`               | A new UUID for each event                                                       |
 | `audit.version`                | The version of these fields, `1`                                                |
 | `audit.action`                 | Like `scope.created` or `scopeaccess.granted`                                   |
-| `audit.outcome`                | `success` or `failure`                                                          |
+| `audit.outcome`                | `attempted` (before Digdir is called), `success` or `failure`                   |
 | `audit.status_code`            | Digdir's status, when Digdir answered with an error                             |
 | `audit.error_type`             | The type of the error, like `DigdirException`, when the call failed without an answer from Digdir |
 | `audit.target.type`, `.id`     | `scope` or `organization`, and its name or number                               |

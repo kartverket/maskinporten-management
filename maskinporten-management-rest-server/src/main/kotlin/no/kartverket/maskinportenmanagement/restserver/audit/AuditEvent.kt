@@ -6,6 +6,7 @@ import no.kartverket.maskinportenmanagement.client.Scope
 import org.slf4j.LoggerFactory
 
 internal enum class Outcome(val value: String) {
+    ATTEMPTED("attempted"),
     SUCCESS("success"),
     FAILURE("failure"),
 }

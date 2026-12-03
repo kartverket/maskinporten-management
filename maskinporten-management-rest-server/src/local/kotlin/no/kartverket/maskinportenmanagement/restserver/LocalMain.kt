@@ -26,6 +26,7 @@ fun main() {
         issuers,
         actorRequired = applicationConfig.boolean("audit.actorRequired", default = false),
         reads = applicationConfig.boolean("audit.reads", default = false),
+        intent = applicationConfig.boolean("audit.intent", default = false),
     )
 
     embeddedServer(Netty, port = config.port) {

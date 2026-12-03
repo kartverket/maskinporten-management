@@ -21,6 +21,7 @@ internal class AuditConfig(
     val actorTokenHeader: String = HttpHeaders.Authorization,
     val actorRequired: Boolean = false,
     val reads: Boolean = false,
+    val intent: Boolean = false,
     val clockSkew: Duration = DEFAULT_CLOCK_SKEW,
     val sink: AuditSinkConfig = AuditSinkConfig.Log,
 ) {
@@ -47,6 +48,7 @@ internal class AuditConfig(
                 actorTokenHeader = header,
                 actorRequired = config.boolean("audit.actorRequired", default = false),
                 reads = config.boolean("audit.reads", default = false),
+                intent = config.boolean("audit.intent", default = false),
                 clockSkew = config.seconds("audit.clockSkewSeconds", default = DEFAULT_CLOCK_SKEW),
                 sink = sink,
             )

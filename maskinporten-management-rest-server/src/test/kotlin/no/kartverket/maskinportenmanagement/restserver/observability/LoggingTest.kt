@@ -95,7 +95,9 @@ class LoggingTest {
         appender.list
     }
 
-    private val ILoggingEvent.requestId get() = mdcPropertyMap["request_id"]
+    private val ILoggingEvent.intRequestId get() = mdcPropertyMap["int_request_id"]
+
+    private val ILoggingEvent.extRequestId get() = mdcPropertyMap["ext_request_id"]
 
     private fun List<ILoggingEvent>.fromCalls() = filter {
         it.loggerName == "access" || it.formattedMessage in setOf("before", "on another thread", "Unhandled exception")
@@ -212,36 +214,41 @@ class LoggingTest {
     }
 
     @Test
-    fun `every line logged during a call has the request id the caller sent`() {
+    fun `every line logged during a call has the request id the caller sent, and our own`() {
         val events = eventsFor(true, certificate, requestId = "3f2a1c9e-7b4d-4e8f-9a6b-2c1d0e9f8a7b").fromCalls()
 
         assertEquals(5, events.size, "expected two lines, an error and two access lines, got: $events")
-        events.forEach { assertEquals("3f2a1c9e-7b4d-4e8f-9a6b-2c1d0e9f8a7b", it.requestId, "for: $it") }
+        events.forEach { assertEquals("3f2a1c9e-7b4d-4e8f-9a6b-2c1d0e9f8a7b", it.extRequestId, "for: $it") }
+        val (logs, fails) = events.partition { it.formattedMessage in setOf("before", "on another thread") || "/logs" in it.formattedMessage }
+        val logsId = assertNotNull(logs.map { it.intRequestId }.distinct().single(), "for: $logs")
+        val failsId = assertNotNull(fails.map { it.intRequestId }.distinct().single(), "for: $fails")
+        assertNotEquals(logsId, failsId, "two calls with the same request id from the caller must still get their own")
     }
 
     @Test
-    fun `a call without a request id gets a new one, the same on every line it logs`() {
+    fun `a call without a request id gets only our own, the same on every line it logs`() {
         val events = eventsFor(true, certificate).fromCalls()
 
         val (logs, fails) = events.partition { it.formattedMessage in setOf("before", "on another thread") || "/logs" in it.formattedMessage }
-        val logsId = assertNotNull(logs.map { it.requestId }.distinct().single(), "for: $logs")
-        val failsId = assertNotNull(fails.map { it.requestId }.distinct().single(), "for: $fails")
+        val logsId = assertNotNull(logs.map { it.intRequestId }.distinct().single(), "for: $logs")
+        val failsId = assertNotNull(fails.map { it.intRequestId }.distinct().single(), "for: $fails")
         assertNotEquals(logsId, failsId)
+        events.forEach { assertFalse("ext_request_id" in it.mdcPropertyMap, "for: $it") }
     }
 
     @Test
-    fun `a request id that is not safe to log is replaced by a new one`() {
+    fun `a request id that is not safe to log is left out`() {
         val events = eventsFor(true, certificate, requestId = "id\" level=ERROR").fromCalls()
 
         assertEquals(5, events.size, "expected two lines, an error and two access lines, got: $events")
         events.forEach {
-            assertNotNull(it.requestId, "for: $it")
-            assertNotEquals("id\" level=ERROR", it.requestId, "for: $it")
+            assertNotNull(it.intRequestId, "for: $it")
+            assertFalse("ext_request_id" in it.mdcPropertyMap, "for: $it")
         }
     }
 
     @Test
-    fun `the response has the request id, so the caller can find the call in our logs`() {
+    fun `the response has the caller's request id, or else our own, so the caller can find the call in our logs`() {
         val replied = mutableListOf<String?>()
         testApplication {
             application {
@@ -251,10 +258,10 @@ class LoggingTest {
             replied += client.get("/ok") { header(HttpHeaders.XRequestId, "abc-123") }.headers[HttpHeaders.XRequestId]
             replied += client.get("/ok").headers[HttpHeaders.XRequestId]
         }
-        val logged = appender.list.filter { it.loggerName == "access" }.map { it.requestId }
+        val (sent, notSent) = appender.list.filter { it.loggerName == "access" }
 
-        assertEquals("abc-123", replied[0])
-        assertEquals(logged, replied)
+        assertEquals(listOf("abc-123", notSent.intRequestId), replied)
+        assertEquals("abc-123", sent.extRequestId)
     }
 
     @Test
@@ -304,7 +311,7 @@ class LoggingTest {
         assertEquals(6, events.size, "expected a call and an answer for the metadata, the token and Digdir, got: $events")
         events.forEach {
             assertEquals(workload, it.mdcPropertyMap["workload"], "for: $it")
-            assertEquals("token-call", it.requestId, "for: $it")
+            assertEquals("token-call", it.extRequestId, "for: $it")
         }
     }
 

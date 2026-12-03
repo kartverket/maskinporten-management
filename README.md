@@ -142,9 +142,10 @@ The server does no authentication itself: the platform checks the calling app be
 filtering is on, the server sends the caller's `X-Forwarded-Client-Cert` header, which Istio sets, to the filtering
 service, which says which scopes the caller has access to.
 
-Every call gets a request id: the caller's `X-Request-Id` header, or a new UUID when it is missing or not safe to log.
-The server logs it on every line of the call as `request_id`, and sends it back in the response's `X-Request-Id`
-header, so a caller can tell us which call to look for.
+Every call gets its own request id, a new UUID, which the server logs on every line of the call as `int_request_id`.
+The caller's `X-Request-Id` header, unless it is not safe to log, is logged next to it as `ext_request_id`. The
+response's `X-Request-Id` header has the caller's id, or else the server's own, so a caller can tell us which call to
+look for.
 
 The server's errors follow Problem Details ([RFC 9457](https://www.rfc-editor.org/info/rfc9457/)). They are sent
 as `application/problem+json`. Their `type` is a name that says what went wrong, like
@@ -331,7 +332,8 @@ tokens (`requestedAccessTokenVersion: 2`).
 | `audit.actor.client`           | The client the token was issued to                                              |
 | `audit.actor.origin_client`    | The client of the original token, when it was exchanged by another              |
 | `audit.actor.workload`         | The calling app, from `X-Forwarded-Client-Cert`                                 |
-| `audit.context.request_id`     | The call's request id                                                           |
+| `audit.context.int_request_id` | The server's own request id for the call                                        |
+| `audit.context.ext_request_id` | The caller's `X-Request-Id`, when it sent one                                   |
 | `audit.context.digdir_environment` | `TEST` or `PROD`                                                            |
 
 With `AUDIT_LOG_SINK=otlp`, the events are sent to `AUDIT_OTLP_ENDPOINT` as OpenTelemetry log records instead of

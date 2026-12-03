@@ -117,15 +117,15 @@ private val userTokenScheme = HttpSecurityScheme(
 internal fun Parameters.Builder.requestId() {
     header(HttpHeaders.XRequestId) {
         description = "An id to find this call by in this API's logs. Up to 128 ASCII letters, digits, `-`, `_`, " +
-            "`.` and `:`. Without it, or with any other value, this API makes a new one. Every response has the id " +
-            "in its `X-Request-Id` header."
+            "`.` and `:`, and any other value is ignored. Every response has your id in its `X-Request-Id` header, " +
+            "or a generated one when you sent none or it was ignored."
         schema = JsonSchema(type = JsonType.STRING)
         example = GenericElement("3f2b8c1e-7d4a-4f0e-9b6a-2c5d8e1f4a7b")
     }
 }
 
 internal fun Headers.Builder.requestId() = header(HttpHeaders.XRequestId) {
-    description = "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one."
+    description = "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one."
     required = true
     schema = JsonSchema(type = JsonType.STRING)
 }

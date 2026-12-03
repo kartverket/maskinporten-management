@@ -70,7 +70,8 @@ mock-oauth2-server in `LocalIssuers.kt`, which tests reuse through `TestIssuers`
   `type` is a `tag:kartverket.no,2026:` name from `ProblemType` that says what went wrong, `title` comes from the
   type, and `status` from the HTTP status.
 - **Logging.** The logger `access` writes one line per incoming call, unless `accessLog.enabled` is off. Every line
-  logged during a call has `request_id` from the MDC, and `workload` (the calling app) when the last entry in
+  logged during a call has `int_request_id` (our own, always new) from the MDC, `ext_request_id` when the caller sent
+  a safe `X-Request-Id`, and `workload` (the calling app) when the last entry in
   `X-Forwarded-Client-Cert` has a SPIFFE URI. Without one, `workload` is left out. The logger `outgoing` writes a line
   before and after every outgoing call, with only the method and URL. Never log headers or request bodies, since
   they can hold our Maskinporten token. A request the caller got wrong is logged as one line at most. A stack trace

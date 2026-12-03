@@ -23,7 +23,8 @@ class LogbackAuditSinkTest {
         target = AuditTarget.scope("kartverk:demo.read"),
         detail = mapOf("fields" to "active"),
         actor = Actor.workload(WORKLOAD),
-        requestId = "request-1",
+        intRequestId = "int-1",
+        extRequestId = "request-1",
         digdirEnvironment = "TEST",
     )
 
@@ -57,7 +58,8 @@ class LogbackAuditSinkTest {
         assertEquals(JsonPrimitive("active"), json["audit.detail.fields"])
         assertEquals(JsonPrimitive("workload"), json["audit.actor.type"])
         assertEquals(JsonPrimitive(WORKLOAD), json["audit.actor.workload"])
-        assertEquals(JsonPrimitive("request-1"), json["audit.context.request_id"])
+        assertEquals(JsonPrimitive("int-1"), json["audit.context.int_request_id"])
+        assertEquals(JsonPrimitive("request-1"), json["audit.context.ext_request_id"])
     }
 
     @Test

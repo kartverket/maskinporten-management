@@ -6,6 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import no.kartverket.maskinportenmanagement.client.DigdirErrorResponseException
 import no.kartverket.maskinportenmanagement.restserver.filtering.CLIENT_CERTIFICATE_HEADER
+import no.kartverket.maskinportenmanagement.restserver.observability.externalRequestId
 import no.kartverket.maskinportenmanagement.restserver.observability.workloadFrom
 import org.slf4j.LoggerFactory
 import java.util.UUID
@@ -82,7 +83,8 @@ class Audit internal constructor(
             target = target,
             detail = detail,
             actor = actor,
-            requestId = call.callId,
+            intRequestId = call.callId,
+            extRequestId = externalRequestId(call),
             digdirEnvironment = digdirEnvironment,
         )
         // The change is already made in Digdir, so a failure to log it must not turn the answer into an error

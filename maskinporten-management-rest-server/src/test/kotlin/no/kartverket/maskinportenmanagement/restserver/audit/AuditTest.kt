@@ -37,6 +37,7 @@ import java.net.URI
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -78,7 +79,8 @@ class AuditTest {
         assertEquals("entra:$USER_OID", event.actor.uid)
         assertEquals(AuthMode.DIRECT, event.actor.authMode)
         assertEquals(WORKLOAD, event.actor.workload)
-        assertEquals("request-1", event.requestId)
+        assertNotNull(event.intRequestId)
+        assertEquals("request-1", event.extRequestId)
         assertEquals("TEST", event.digdirEnvironment)
     }
 

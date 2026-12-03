@@ -31,7 +31,8 @@ internal data class AuditEvent(
     val target: AuditTarget,
     val detail: Map<String, String>,
     val actor: Actor,
-    val requestId: String?,
+    val intRequestId: String?,
+    val extRequestId: String?,
     val digdirEnvironment: String?,
 ) {
     fun fields(): Map<String, Any> = buildMap {
@@ -52,7 +53,8 @@ internal data class AuditEvent(
         actor.client?.let { put("audit.actor.client", it) }
         actor.originClient?.let { put("audit.actor.origin_client", it) }
         actor.workload?.let { put("audit.actor.workload", it) }
-        requestId?.let { put("audit.context.request_id", it) }
+        intRequestId?.let { put("audit.context.int_request_id", it) }
+        extRequestId?.let { put("audit.context.ext_request_id", it) }
         digdirEnvironment?.let { put("audit.context.digdir_environment", it) }
     }
 

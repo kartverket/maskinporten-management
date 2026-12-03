@@ -23,7 +23,7 @@
                     {
                         "name": "X-Request-ID",
                         "in": "header",
-                        "description": "An id to find this call by in this API's logs. Up to 128 ASCII letters, digits, `-`, `_`, `.` and `:`. Without it, or with any other value, this API makes a new one. Every response has the id in its `X-Request-Id` header.",
+                        "description": "An id to find this call by in this API's logs. Up to 128 ASCII letters, digits, `-`, `_`, `.` and `:`, and any other value is ignored. Every response has your id in its `X-Request-Id` header, or a generated one when you sent none or it was ignored.",
                         "schema": {
                             "type": "string"
                         },
@@ -72,7 +72,7 @@
                         "description": "Digdir rejected the request. The status is Digdir's, for example `403`, `404` or `409`, `type` is `tag:kartverket.no,2026:upstream-rejected`, and `detail` is Digdir's explanation. A `500` with `type` `tag:kartverket.no,2026:internal-error` is an unexpected error in this API.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -108,7 +108,7 @@
                         "description": "The scope after the update.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -154,7 +154,7 @@
                         "description": "The query is not exactly one `scope`, or `scope` is blank, contains whitespace or is not URL-encoded correctly. Or the body is not in UTF-8 with `Content-Type: application/json`. Digdir can also reject the request with `400`, as `tag:kartverket.no,2026:upstream-rejected`.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -189,7 +189,7 @@
                         "description": "Audit logging is on, and the token for the user was refused, or is required and missing. Digdir was not called.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -218,7 +218,7 @@
                         "description": "A service this API depends on failed: Digdir, Maskinporten, or Cloud KMS, which signs this API's requests for Maskinporten tokens. Your request did not cause it. With audit logging on, it can also be the issuer of the token for the user, whose keys this API could not get.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -274,7 +274,7 @@
                     {
                         "name": "X-Request-ID",
                         "in": "header",
-                        "description": "An id to find this call by in this API's logs. Up to 128 ASCII letters, digits, `-`, `_`, `.` and `:`. Without it, or with any other value, this API makes a new one. Every response has the id in its `X-Request-Id` header.",
+                        "description": "An id to find this call by in this API's logs. Up to 128 ASCII letters, digits, `-`, `_`, `.` and `:`, and any other value is ignored. Every response has your id in its `X-Request-Id` header, or a generated one when you sent none or it was ignored.",
                         "schema": {
                             "type": "string"
                         },
@@ -310,7 +310,7 @@
                         "description": "Digdir rejected the request. The status is Digdir's, for example `403`, `404` or `409`, `type` is `tag:kartverket.no,2026:upstream-rejected`, and `detail` is Digdir's explanation. A `500` with `type` `tag:kartverket.no,2026:internal-error` is an unexpected error in this API.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -346,7 +346,7 @@
                         "description": "The scope that was created.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -393,7 +393,7 @@
                         "description": "The URL has a query, or the body is not a JSON object in UTF-8 with `Content-Type: application/json`, or it has a field that is not listed here, or the same field twice, or `prefix` or `subscope` is missing, blank or not text. Digdir can also reject the request with `400`, as `tag:kartverket.no,2026:upstream-rejected`.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -428,7 +428,7 @@
                         "description": "Audit logging is on, and the token for the user was refused, or is required and missing. Digdir was not called.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -457,7 +457,7 @@
                         "description": "A service this API depends on failed: Digdir, Maskinporten, or Cloud KMS, which signs this API's requests for Maskinporten tokens. Your request did not cause it. With audit logging on, it can also be the issuer of the token for the user, whose keys this API could not get.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -522,7 +522,7 @@
                     {
                         "name": "X-Request-ID",
                         "in": "header",
-                        "description": "An id to find this call by in this API's logs. Up to 128 ASCII letters, digits, `-`, `_`, `.` and `:`. Without it, or with any other value, this API makes a new one. Every response has the id in its `X-Request-Id` header.",
+                        "description": "An id to find this call by in this API's logs. Up to 128 ASCII letters, digits, `-`, `_`, `.` and `:`, and any other value is ignored. Every response has your id in its `X-Request-Id` header, or a generated one when you sent none or it was ignored.",
                         "schema": {
                             "type": "string"
                         },
@@ -534,7 +534,7 @@
                         "description": "Digdir rejected the request. The status is Digdir's, for example `403`, `404` or `409`, `type` is `tag:kartverket.no,2026:upstream-rejected`, and `detail` is Digdir's explanation. A `500` with `type` `tag:kartverket.no,2026:internal-error` is an unexpected error in this API.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -570,7 +570,7 @@
                         "description": "The scope that was deleted.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -616,7 +616,7 @@
                         "description": "The query is not exactly one `scope`, or `scope` is blank, contains whitespace or is not URL-encoded correctly. Digdir can also reject the request with `400`, as `tag:kartverket.no,2026:upstream-rejected`.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -651,7 +651,7 @@
                         "description": "Audit logging is on, and the token for the user was refused, or is required and missing. Digdir was not called.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -680,7 +680,7 @@
                         "description": "A service this API depends on failed: Digdir, Maskinporten, or Cloud KMS, which signs this API's requests for Maskinporten tokens. Your request did not cause it. With audit logging on, it can also be the issuer of the token for the user, whose keys this API could not get.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -744,7 +744,7 @@
                     {
                         "name": "X-Request-ID",
                         "in": "header",
-                        "description": "An id to find this call by in this API's logs. Up to 128 ASCII letters, digits, `-`, `_`, `.` and `:`. Without it, or with any other value, this API makes a new one. Every response has the id in its `X-Request-Id` header.",
+                        "description": "An id to find this call by in this API's logs. Up to 128 ASCII letters, digits, `-`, `_`, `.` and `:`, and any other value is ignored. Every response has your id in its `X-Request-Id` header, or a generated one when you sent none or it was ignored.",
                         "schema": {
                             "type": "string"
                         },
@@ -756,7 +756,7 @@
                         "description": "Digdir rejected the request. The status is Digdir's, for example `403`, `404` or `409`, `type` is `tag:kartverket.no,2026:upstream-rejected`, and `detail` is Digdir's explanation. A `500` with `type` `tag:kartverket.no,2026:internal-error` is an unexpected error in this API.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -792,7 +792,7 @@
                         "description": "Kartverket's active scopes, or when filtering is on, the ones the calling app has access to. The list is empty if there are none.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -843,7 +843,7 @@
                         "description": "Filtering is on and the `X-Forwarded-Client-Cert` header is missing, so this API cannot tell which app is calling. Digdir can also reject the request with `400`, as `tag:kartverket.no,2026:upstream-rejected`.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -878,7 +878,7 @@
                         "description": "Audit logging is on, and the token for the user was refused, or is required and missing. Digdir was not called.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -907,7 +907,7 @@
                         "description": "A service this API depends on failed: Digdir, Maskinporten, the service that says which scopes the calling app has access to, or Cloud KMS, which signs this API's requests for Maskinporten tokens. Your request did not cause it. With audit logging on, it can also be the issuer of the token for the user, whose keys this API could not get.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -982,7 +982,7 @@
                     {
                         "name": "X-Request-ID",
                         "in": "header",
-                        "description": "An id to find this call by in this API's logs. Up to 128 ASCII letters, digits, `-`, `_`, `.` and `:`. Without it, or with any other value, this API makes a new one. Every response has the id in its `X-Request-Id` header.",
+                        "description": "An id to find this call by in this API's logs. Up to 128 ASCII letters, digits, `-`, `_`, `.` and `:`, and any other value is ignored. Every response has your id in its `X-Request-Id` header, or a generated one when you sent none or it was ignored.",
                         "schema": {
                             "type": "string"
                         },
@@ -994,7 +994,7 @@
                         "description": "Digdir rejected the request. The status is Digdir's, for example `403`, `404` or `409`, `type` is `tag:kartverket.no,2026:upstream-rejected`, and `detail` is Digdir's explanation. A `500` with `type` `tag:kartverket.no,2026:internal-error` is an unexpected error in this API.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -1030,7 +1030,7 @@
                         "description": "The organisations given access to the scope. Check `state`: only `APPROVED` means access.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -1068,7 +1068,7 @@
                         "description": "The query is not exactly one `scope`, or `scope` is blank, contains whitespace or is not URL-encoded correctly. Digdir can also reject the request with `400`, as `tag:kartverket.no,2026:upstream-rejected`.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -1103,7 +1103,7 @@
                         "description": "Audit logging is on, and the token for the user was refused, or is required and missing. Digdir was not called.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -1132,7 +1132,7 @@
                         "description": "A service this API depends on failed: Digdir, Maskinporten, or Cloud KMS, which signs this API's requests for Maskinporten tokens. Your request did not cause it. With audit logging on, it can also be the issuer of the token for the user, whose keys this API could not get.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -1208,7 +1208,7 @@
                     {
                         "name": "X-Request-ID",
                         "in": "header",
-                        "description": "An id to find this call by in this API's logs. Up to 128 ASCII letters, digits, `-`, `_`, `.` and `:`. Without it, or with any other value, this API makes a new one. Every response has the id in its `X-Request-Id` header.",
+                        "description": "An id to find this call by in this API's logs. Up to 128 ASCII letters, digits, `-`, `_`, `.` and `:`, and any other value is ignored. Every response has your id in its `X-Request-Id` header, or a generated one when you sent none or it was ignored.",
                         "schema": {
                             "type": "string"
                         },
@@ -1220,7 +1220,7 @@
                         "description": "Digdir rejected the request. The status is Digdir's, for example `403`, `404` or `409`, `type` is `tag:kartverket.no,2026:upstream-rejected`, and `detail` is Digdir's explanation. A `500` with `type` `tag:kartverket.no,2026:internal-error` is an unexpected error in this API.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -1256,7 +1256,7 @@
                         "description": "The organisation's access to Kartverket's scopes, or when filtering is on, to the scopes the calling app has access to. Check `state`: only `APPROVED` means access. The list is empty if there is none.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -1294,7 +1294,7 @@
                         "description": "The query is not exactly one `orgnr`, or `orgnr` is not 9 digits, or filtering is on and the `X-Forwarded-Client-Cert` header is missing. Digdir can also reject the request with `400`, as `tag:kartverket.no,2026:upstream-rejected`.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -1343,7 +1343,7 @@
                         "description": "Audit logging is on, and the token for the user was refused, or is required and missing. Digdir was not called.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -1372,7 +1372,7 @@
                         "description": "A service this API depends on failed: Digdir, Maskinporten, the service that says which scopes the calling app has access to, or Cloud KMS, which signs this API's requests for Maskinporten tokens. Your request did not cause it. With audit logging on, it can also be the issuer of the token for the user, whose keys this API could not get.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -1465,7 +1465,7 @@
                     {
                         "name": "X-Request-ID",
                         "in": "header",
-                        "description": "An id to find this call by in this API's logs. Up to 128 ASCII letters, digits, `-`, `_`, `.` and `:`. Without it, or with any other value, this API makes a new one. Every response has the id in its `X-Request-Id` header.",
+                        "description": "An id to find this call by in this API's logs. Up to 128 ASCII letters, digits, `-`, `_`, `.` and `:`, and any other value is ignored. Every response has your id in its `X-Request-Id` header, or a generated one when you sent none or it was ignored.",
                         "schema": {
                             "type": "string"
                         },
@@ -1477,7 +1477,7 @@
                         "description": "Digdir rejected the request. The status is Digdir's, for example `403`, `404` or `409`, `type` is `tag:kartverket.no,2026:upstream-rejected`, and `detail` is Digdir's explanation. A `500` with `type` `tag:kartverket.no,2026:internal-error` is an unexpected error in this API.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -1513,7 +1513,7 @@
                         "description": "One page of the changes.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -1554,7 +1554,7 @@
                         "description": "The query has a parameter other than `scope`, `page` and `size`, or one of them twice or not URL-encoded correctly. Or `scope` is missing, blank or contains whitespace, or `page` is not a whole number of 0 or more, or `size` is not a whole number of 1 or more. Digdir can also reject the request with `400`, as `tag:kartverket.no,2026:upstream-rejected`.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -1603,7 +1603,7 @@
                         "description": "Audit logging is on, and the token for the user was refused, or is required and missing. Digdir was not called.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -1632,7 +1632,7 @@
                         "description": "A service this API depends on failed: Digdir, Maskinporten, or Cloud KMS, which signs this API's requests for Maskinporten tokens. Your request did not cause it. With audit logging on, it can also be the issuer of the token for the user, whose keys this API could not get.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -1709,7 +1709,7 @@
                     {
                         "name": "X-Request-ID",
                         "in": "header",
-                        "description": "An id to find this call by in this API's logs. Up to 128 ASCII letters, digits, `-`, `_`, `.` and `:`. Without it, or with any other value, this API makes a new one. Every response has the id in its `X-Request-Id` header.",
+                        "description": "An id to find this call by in this API's logs. Up to 128 ASCII letters, digits, `-`, `_`, `.` and `:`, and any other value is ignored. Every response has your id in its `X-Request-Id` header, or a generated one when you sent none or it was ignored.",
                         "schema": {
                             "type": "string"
                         },
@@ -1721,7 +1721,7 @@
                         "description": "Digdir rejected the request. The status is Digdir's, for example `403`, `404` or `409`, `type` is `tag:kartverket.no,2026:upstream-rejected`, and `detail` is Digdir's explanation. A `500` with `type` `tag:kartverket.no,2026:internal-error` is an unexpected error in this API.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -1757,7 +1757,7 @@
                         "description": "The access that was given.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -1790,7 +1790,7 @@
                         "description": "`consumerOrgno` is not 9 digits, or the query is not exactly one `scope`, or `scope` is blank, contains whitespace or is not URL-encoded correctly. Digdir can also reject the request with `400`, as `tag:kartverket.no,2026:upstream-rejected`.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -1839,7 +1839,7 @@
                         "description": "Audit logging is on, and the token for the user was refused, or is required and missing. Digdir was not called.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -1868,7 +1868,7 @@
                         "description": "A service this API depends on failed: Digdir, Maskinporten, or Cloud KMS, which signs this API's requests for Maskinporten tokens. Your request did not cause it. With audit logging on, it can also be the issuer of the token for the user, whose keys this API could not get.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -1943,7 +1943,7 @@
                     {
                         "name": "X-Request-ID",
                         "in": "header",
-                        "description": "An id to find this call by in this API's logs. Up to 128 ASCII letters, digits, `-`, `_`, `.` and `:`. Without it, or with any other value, this API makes a new one. Every response has the id in its `X-Request-Id` header.",
+                        "description": "An id to find this call by in this API's logs. Up to 128 ASCII letters, digits, `-`, `_`, `.` and `:`, and any other value is ignored. Every response has your id in its `X-Request-Id` header, or a generated one when you sent none or it was ignored.",
                         "schema": {
                             "type": "string"
                         },
@@ -1955,7 +1955,7 @@
                         "description": "Digdir rejected the request. The status is Digdir's, for example `403`, `404` or `409`, `type` is `tag:kartverket.no,2026:upstream-rejected`, and `detail` is Digdir's explanation. A `500` with `type` `tag:kartverket.no,2026:internal-error` is an unexpected error in this API.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -1991,7 +1991,7 @@
                         "description": "The access that was removed.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -2024,7 +2024,7 @@
                         "description": "`consumerOrgno` is not 9 digits, or the query is not exactly one `scope`, or `scope` is blank, contains whitespace or is not URL-encoded correctly. Digdir can also reject the request with `400`, as `tag:kartverket.no,2026:upstream-rejected`.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -2073,7 +2073,7 @@
                         "description": "Audit logging is on, and the token for the user was refused, or is required and missing. Digdir was not called.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -2102,7 +2102,7 @@
                         "description": "A service this API depends on failed: Digdir, Maskinporten, or Cloud KMS, which signs this API's requests for Maskinporten tokens. Your request did not cause it. With audit logging on, it can also be the issuer of the token for the user, whose keys this API could not get.",
                         "headers": {
                             "X-Request-ID": {
-                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "description": "An id of this call in this API's logs: the `X-Request-Id` you sent, or else a generated one.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"

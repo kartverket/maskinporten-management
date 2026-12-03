@@ -30,7 +30,8 @@ class OtlpAuditSinkTest {
         target = AuditTarget.scope("kartverk:demo.read"),
         detail = mapOf("consumer_orgno" to "311718371"),
         actor = Actor.workload(WORKLOAD),
-        requestId = "request-1",
+        intRequestId = "int-1",
+        extRequestId = "request-1",
         digdirEnvironment = "TEST",
     )
 

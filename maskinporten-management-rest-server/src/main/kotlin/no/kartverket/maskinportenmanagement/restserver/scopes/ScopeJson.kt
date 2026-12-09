@@ -15,8 +15,11 @@ import tools.jackson.databind.node.ObjectNode
 internal value class ScopeJson private constructor(val value: String) {
     override fun toString(): String = value
 
+    // The scope Digdir makes from prefix and subscope
+    fun name(): String = strictJson.readTree(value).let { "${it["prefix"].stringValue()}:${it["subscope"].stringValue()}" }
+
     companion object {
-        private val FIELDS = setOf(
+        val FIELDS = setOf(
             "prefix", "subscope", "description", "long_description", "active", "allowed_integration_types", "owner_orgno",
             "token_type", "visibility", "requires_user_consent", "requires_user_authentication",
             "requires_pseudonymous_tokens", "delegation_source", "at_max_age", "authorization_max_lifetime",

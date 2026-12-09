@@ -31,6 +31,7 @@ through Digdir's API.**
   - [Environments](#environments)
 - [🔑 Environment variables](#-environment-variables)
 - [📝 Logging](#-logging)
+  - [Audit log](#audit-log)
 - [🧪 Testing](#-testing)
 - [🔗 Useful links](#-useful-links)
 
@@ -106,6 +107,19 @@ Lists then need the header that Istio sets in production, so set it yourself:
 curl -H 'X-Forwarded-Client-Cert: URI=spiffe://cluster.local/ns/tilgangsstyring/sa/demo' localhost:8080/api/scopes
 ```
 
+The audit log is always on locally. `dev.sh` also starts [mock-oauth2-server](https://github.com/navikt/mock-oauth2-server)
+on port 8081, with an Entra ID at `http://localhost:8081/entra` and a tokendings at `http://localhost:8081/tokendings`.
+The `scope` you ask for picks the kind of token: `obo` (Entra on-behalf-of) or `app` (an app's own token, which is
+refused) from `entra`, and `exchanged` from `tokendings`:
+
+```bash
+TOKEN=$(curl -s localhost:8081/entra/token -d grant_type=client_credentials -d client_id=demo -d client_secret=x -d scope=obo | jq -r .access_token)
+curl -i -X DELETE -H "Authorization: Bearer $TOKEN" 'localhost:8080/api/scopes?scope=kartverk:tilgangsstyring/demo.read'
+```
+
+The audit line in the server's log then names the user `ola.nordmann@kartverket.no`. Set `AUDIT_ACTOR_REQUIRED=true`,
+`AUDIT_READS=true` or `AUDIT_INTENT=true` in `.env` to try those settings.
+
 ---
 
 ## 🔌 API
@@ -128,9 +142,10 @@ The server does no authentication itself: the platform checks the calling app be
 filtering is on, the server sends the caller's `X-Forwarded-Client-Cert` header, which Istio sets, to the filtering
 service, which says which scopes the caller has access to.
 
-Every call gets a request id: the caller's `X-Request-Id` header, or a new UUID when it is missing or not safe to log.
-The server logs it on every line of the call as `request_id`, and sends it back in the response's `X-Request-Id`
-header, so a caller can tell us which call to look for.
+Every call gets its own request id, a new UUID, which the server logs on every line of the call as `int_request_id`.
+The caller's `X-Request-Id` header, unless it is not safe to log, is logged next to it as `ext_request_id`. The
+response's `X-Request-Id` header has the caller's id, or else the server's own, so a caller can tell us which call to
+look for.
 
 The server's errors follow Problem Details ([RFC 9457](https://www.rfc-editor.org/info/rfc9457/)). They are sent
 as `application/problem+json`. Their `type` is a name that says what went wrong, like
@@ -229,6 +244,17 @@ The server picks one with `DIGDIR_ENVIRONMENT`.
 | `ACCESS_LOG_HEALTH_ENABLED`           | no                   | `false` | Whether the access log also has the calls to `/health/...`                       |
 | `LOGBACK_CONFIG_FILE`                 | no                   | -       | A `logback.xml` that replaces the bundled one                                    |
 | `APPLICATION_CONFIG_FILE`             | no                   | -       | An `application.yaml` that replaces the bundled one                              |
+| `AUDIT_LOG_ENABLED`                   | no                   | `false` | Whether the server writes an audit log, see [Audit log](#audit-log)              |
+| `AUDIT_TOKEN_ISSUERS`                 | when audit is on     | -       | The issuers of the users' tokens, as JSON                                        |
+| `AUDIT_ACTOR_TOKEN_HEADER`            | no                   | `Authorization` | The header with the user's token                                         |
+| `AUDIT_ACTOR_REQUIRED`                | no                   | `false` | Whether a change without a user's token is refused with 401                      |
+| `AUDIT_READS`                         | no                   | `false` | Whether reads are audited too, not only changes                                  |
+| `AUDIT_INTENT`                        | no                   | `false` | Whether an event is also written before Digdir is called                         |
+| `AUDIT_CLOCK_SKEW_SECONDS`            | no                   | `60`    | How far the clocks of the server and the issuers may differ                      |
+| `AUDIT_LOG_SINK`                      | no                   | `log`   | Where audit events go: `log`, the server's own log, or `otlp`                    |
+| `AUDIT_OTLP_ENDPOINT`                 | when the sink is `otlp` | -    | The OTLP endpoint for audit events, like `http://collector:4317`                 |
+| `AUDIT_OTLP_PROTOCOL`                 | no                   | `grpc`  | `grpc` or `http/protobuf`                                                        |
+| `AUDIT_OTLP_RESOURCE_ATTRIBUTES`      | no                   | -       | Extra resource attributes, as `key=value,key=value`                              |
 
 See [`.env.example`](.env.example) for more about each variable and where to get it.
 
@@ -244,6 +270,89 @@ has.
 The server logs to stdout through logback, as JSON, set up by the bundled
 `maskinporten-management-rest-server/src/main/resources/logback.xml`. To replace it, point `LOGBACK_CONFIG_FILE` at
 your own file. The server refuses to start if that path is not a file.
+
+### Audit log
+
+The audit log is off unless `AUDIT_LOG_ENABLED=true`. When it is on, every change to a scope or to who has access to
+one is logged by the logger `audit`, as one line with `"log_type": "audit"` and the fields below, once Digdir has
+answered or the call to it has failed. Reads are logged too when `AUDIT_READS=true`. With `AUDIT_INTENT=true`,
+an event with the outcome `attempted` is also written just before Digdir is called, so a change is on record even if
+the server stops before its result is logged. With `AUDIT_LOG_SINK=otlp` that holds only once the attempt has been
+sent, since events still waiting to be sent are lost if the server crashes. The attempt and its result have the same
+`audit.context.int_request_id`.
+
+The server still does no authorization. A calling app that wants its users in the audit log sends a token for the
+user, issued to this server: an Entra ID on-behalf-of token, or a token exchanged with
+[tokendings](https://github.com/nais/tokendings). The server checks the token's signature, issuer, audience and
+expiry, and refuses an invalid one with 401 before calling Digdir. A token for another app, an Entra v1 token, a
+guest's token or an app's own token is refused. Without a token the change is logged with the calling app, unless
+`AUDIT_ACTOR_REQUIRED=true`, which refuses it with 401. See the
+[ADR](docs/adr/2026-12-02-audit-log-changes-with-a-token-for-the-user.md) for why.
+
+`AUDIT_TOKEN_ISSUERS` is a JSON list. `${NAME}` in a value is replaced with the environment variable `NAME`, so the
+values can come from a secret, like the one Azurerator makes:
+
+```json
+[
+  {
+    "name": "entra",
+    "issuer": "${AZURE_OPENID_CONFIG_ISSUER}",
+    "wellKnownUrl": "${AZURE_APP_WELL_KNOWN_URL}",
+    "audiences": ["${AZURE_APP_CLIENT_ID}"],
+    "subjectClaim": "oid",
+    "usernameClaim": "preferred_username",
+    "clientClaim": "azp",
+    "requireClaims": ["scp"]
+  },
+  {
+    "name": "tokendings",
+    "issuer": "https://tokendings.example",
+    "wellKnownUrl": "https://tokendings.example/.well-known/oauth-authorization-server",
+    "audiences": ["<cluster>:<namespace>:maskinporten-management"],
+    "clientClaim": "client_id",
+    "exchangeFor": ["entra"]
+  }
+]
+```
+
+An issuer with `exchangeFor` exchanges tokens from the issuers it names. Its token's `idp` claim must be one of them,
+and the user is read with that issuer's `subjectClaim` and `usernameClaim`. The Entra app registration must issue v2
+tokens (`requestedAccessTokenVersion: 2`).
+
+| Field                          | What it is                                                                      |
+| :----------------------------- | :------------------------------------------------------------------------------ |
+| `audit.event_id`               | A new UUID for each event                                                       |
+| `audit.version`                | The version of these fields, `1`                                                |
+| `audit.action`                 | Like `scope.created` or `scopeaccess.granted`                                   |
+| `audit.outcome`                | `attempted` (before Digdir is called), `success` or `failure`                   |
+| `audit.status_code`            | Digdir's status, when Digdir answered with an error                             |
+| `audit.error_type`             | The type of the error, like `DigdirException`, when the call failed without an answer from Digdir |
+| `audit.target.type`, `.id`     | `scope` or `organization`, and its name or number                               |
+| `audit.detail.*`               | Like `consumer_orgno`, or the names (never the values) of the fields changed. Names Digdir does not know are only counted, in `unknown_fields` |
+| `audit.actor.type`             | `user`, or `workload` without a token                                           |
+| `audit.actor.uid`              | `<issuer name>:<subject>`, the same for a direct and an exchanged token         |
+| `audit.actor.username`         | The user's name at the issuer                                                   |
+| `audit.actor.auth_authority`   | The issuer the user logged in with                                              |
+| `audit.actor.auth_mode`        | `direct` or `exchanged`                                                         |
+| `audit.actor.via`              | The exchange issuer, for an exchanged token                                     |
+| `audit.actor.client`           | The client the token was issued to                                              |
+| `audit.actor.origin_client`    | The client of the original token, when it was exchanged by another              |
+| `audit.actor.workload`         | The calling app, from `X-Forwarded-Client-Cert`                                 |
+| `audit.context.int_request_id` | The server's own request id for the call                                        |
+| `audit.context.ext_request_id` | The caller's `X-Request-Id`, when it sent one                                   |
+| `audit.context.digdir_environment` | `TEST` or `PROD`                                                            |
+
+With `AUDIT_LOG_SINK=otlp`, the events are sent to `AUDIT_OTLP_ENDPOINT` as OpenTelemetry log records instead of
+being logged. Each record has the event name `audit.log`, the fields above as attributes, and a resource with
+`service.name` `maskinporten-management` and the attributes in `AUDIT_OTLP_RESOURCE_ATTRIBUTES`, like
+`k8s.cluster.name=atkv3-prod`. With `grpc` the endpoint is the collector's address, like `http://collector:4317`. With
+`http/protobuf` it is the whole URL, like `http://collector:4318/v1/logs`. The events are sent in batches, and the
+ones not yet sent are sent when the server stops. At most 2048 events wait to be sent. If the endpoint is so slow that
+more are waiting, new events are dropped, and only their action and outcome are logged to `audit.failure`.
+
+The token itself is never logged. A failure to write an event never fails a call: if writing or sending one fails, the
+server logs that with the logger `audit.failure`, with only the event's id, action and outcome, or the number of
+events, and the type of the error. Nothing that could name the user is logged there, and the call is answered as usual.
 
 ---
 

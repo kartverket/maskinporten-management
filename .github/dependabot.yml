@@ -12,6 +12,10 @@ updates:
     schedule:
       interval: "weekly"
     groups:
+      jib:
+        patterns:
+          - "com.google.cloud.tools.jib*"
+          - "com.github.luben:zstd-jni"
       gradle-dependencies:
         patterns:
           - "*"

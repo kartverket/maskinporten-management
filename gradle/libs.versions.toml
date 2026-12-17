@@ -1,7 +1,7 @@
 [versions]
 kotlin = "2.5.0"
 ktlint-cli = "1.8.0"
-ktlint-gradle = "14.2.0"
+ktlint-gradle = "15.0.1"
 logback = "1.6.8"
 logstash-logback-encoder = "9.0"
 slf4j = "2.0.20"

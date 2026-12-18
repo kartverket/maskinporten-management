@@ -30,6 +30,8 @@ import no.kartverket.maskinportenmanagement.restserver.missingScopeExample
 import no.kartverket.maskinportenmanagement.restserver.problem.ValidationCode
 import no.kartverket.maskinportenmanagement.restserver.requestId
 import no.kartverket.maskinportenmanagement.restserver.scope
+import no.kartverket.maskinportenmanagement.restserver.unauthenticated
+import no.kartverket.maskinportenmanagement.restserver.userToken
 import no.kartverket.maskinportenmanagement.restserver.validationError
 import kotlin.time.Instant
 
@@ -113,6 +115,8 @@ internal val scopeCreateOperation: Operation.Builder.() -> Unit = {
         requestId()
     }
 
+    userToken()
+
     requestBody {
         required = true
         ContentType.Application.Json {
@@ -137,6 +141,7 @@ internal val scopeCreateOperation: Operation.Builder.() -> Unit = {
                 "blank or not text.",
             "UnknownField" to validationError("Subscope", ValidationCode.NOT_ALLOWED, "Subscope is not allowed"),
         )
+        unauthenticated()
         digdirUnreachableAndOtherStatuses()
     }
 }
@@ -157,6 +162,8 @@ internal val scopeUpdateOperation: Operation.Builder.() -> Unit = {
         requestId()
     }
 
+    userToken()
+
     requestBody {
         required = true
         ContentType.Application.Json {
@@ -176,6 +183,7 @@ internal val scopeUpdateOperation: Operation.Builder.() -> Unit = {
         }
 
         badRequest("$INVALID_SCOPE Or the body is not in UTF-8 with `Content-Type: application/json`.", missingScopeExample)
+        unauthenticated()
         digdirUnreachableAndOtherStatuses()
     }
 }
@@ -197,6 +205,8 @@ internal val scopesListOperation: Operation.Builder.() -> Unit = {
         requestId()
     }
 
+    userToken()
+
     responses {
         HttpStatusCode.OK {
             description = "Kartverket's active scopes, or when filtering is on, the ones the calling app has " +
@@ -213,6 +223,7 @@ internal val scopesListOperation: Operation.Builder.() -> Unit = {
                 "app is calling.",
             missingClientCertificateExample,
         )
+        unauthenticated()
         digdirUnreachableAndOtherStatuses(filtered = true)
     }
 }
@@ -227,6 +238,8 @@ internal val scopeDeleteOperation: Operation.Builder.() -> Unit = {
         requestId()
     }
 
+    userToken()
+
     responses {
         HttpStatusCode.OK {
             description = "The scope that was deleted."
@@ -238,6 +251,7 @@ internal val scopeDeleteOperation: Operation.Builder.() -> Unit = {
         }
 
         badRequest(INVALID_SCOPE, missingScopeExample)
+        unauthenticated()
         digdirUnreachableAndOtherStatuses()
     }
 }

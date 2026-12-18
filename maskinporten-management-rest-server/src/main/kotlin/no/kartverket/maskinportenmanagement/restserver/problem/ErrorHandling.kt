@@ -1,6 +1,7 @@
 package no.kartverket.maskinportenmanagement.restserver.problem
 
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.URLDecodeException
 import io.ktor.http.decodeURLQueryComponent
@@ -9,12 +10,15 @@ import io.ktor.server.application.log
 import io.ktor.server.plugins.BadRequestException
 import io.ktor.server.plugins.statuspages.StatusPagesConfig
 import io.ktor.server.request.uri
+import io.ktor.server.response.header
 import io.ktor.server.response.respondText
 import kotlinx.serialization.json.Json
 import no.kartverket.maskinportenmanagement.client.DigdirErrorResponseException
 import no.kartverket.maskinportenmanagement.client.DigdirException
 import no.kartverket.maskinportenmanagement.restserver.InvalidRequestException
 import no.kartverket.maskinportenmanagement.restserver.MalformedRequestException
+import no.kartverket.maskinportenmanagement.restserver.audit.ActorTokenException
+import no.kartverket.maskinportenmanagement.restserver.audit.TokenIssuerException
 import no.kartverket.maskinportenmanagement.restserver.filtering.ExternalFilteringException
 import no.kartverket.maskinportenmanagement.restserver.kms.CloudKmsException
 
@@ -33,6 +37,15 @@ internal fun StatusPagesConfig.errorResponses() {
     }
     exception<InvalidRequestException> { call, cause ->
         call.respondProblem(ProblemType.VALIDATION_ERROR, HttpStatusCode.BadRequest, errors = cause.errors)
+    }
+    exception<ActorTokenException> { call, cause ->
+        call.application.log.info("Refused the token for the user: ${cause.message}")
+        call.response.header(HttpHeaders.WWWAuthenticate, "Bearer")
+        call.respondProblem(ProblemType.UNAUTHENTICATED, HttpStatusCode.Unauthorized, cause.message!!)
+    }
+    exception<TokenIssuerException> { call, cause ->
+        call.application.log.error("Could not check the token for the user", cause)
+        call.respondProblem(ProblemType.UPSTREAM_ERROR, HttpStatusCode.BadGateway, "The call to the token issuer failed")
     }
     exception<DigdirException> { call, cause ->
         call.application.log.error("Call to Digdir failed", cause)

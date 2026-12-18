@@ -7,6 +7,11 @@ import no.kartverket.maskinportenmanagement.client.MaskinportenManagementClient
 import no.kartverket.maskinportenmanagement.client.http.JavaOutgoingHttpClient
 import no.kartverket.maskinportenmanagement.client.http.OutgoingHttpClient
 import no.kartverket.maskinportenmanagement.client.kms.LocalKms
+import no.kartverket.maskinportenmanagement.restserver.audit.Audit
+import no.kartverket.maskinportenmanagement.restserver.audit.AuditConfig
+import no.kartverket.maskinportenmanagement.restserver.audit.AuditSinkConfig
+import no.kartverket.maskinportenmanagement.restserver.audit.LogbackAuditSink
+import no.kartverket.maskinportenmanagement.restserver.audit.OtlpAuditSink
 import no.kartverket.maskinportenmanagement.restserver.filtering.ExternalFiltering
 import no.kartverket.maskinportenmanagement.restserver.filtering.ExternalFilteringClient
 import no.kartverket.maskinportenmanagement.restserver.kms.CloudKms
@@ -38,6 +43,24 @@ internal fun Application.externalFiltering(config: AppConfig, httpClient: Outgoi
         return ExternalFiltering(null)
     }
     return ExternalFiltering(ExternalFilteringClient(url, httpClient), config.externalFilteringCacheDuration)
+}
+
+internal fun Application.audit(config: AuditConfig?, digdirEnvironment: String?): Audit {
+    if (config == null) {
+        log.info("Audit logging is off")
+        return Audit.Off
+    }
+    val (sink, destination) = when (val sinkConfig = config.sink) {
+        AuditSinkConfig.Log -> LogbackAuditSink to "the log"
+
+        is AuditSinkConfig.Otlp -> {
+            val otlp = OtlpAuditSink(sinkConfig)
+            monitor.subscribe(ApplicationStopped) { otlp.close() }
+            otlp to "${sinkConfig.endpoint} (${sinkConfig.protocol.value})"
+        }
+    }
+    log.info("Audit logging is on, to $destination, for tokens from ${config.tokenIssuers.joinToString { it.name }}")
+    return Audit(config, sink, digdirEnvironment)
 }
 
 private fun httpClient(): OutgoingHttpClient = LoggingOutgoingHttpClient(

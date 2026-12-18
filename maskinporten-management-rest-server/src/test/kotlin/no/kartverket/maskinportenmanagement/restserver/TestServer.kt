@@ -11,6 +11,7 @@ import no.kartverket.maskinportenmanagement.client.MaskinportenManagementClient
 import no.kartverket.maskinportenmanagement.client.auth.AccessToken
 import no.kartverket.maskinportenmanagement.client.http.OutgoingHttpClient
 import no.kartverket.maskinportenmanagement.client.http.OutgoingRequest
+import no.kartverket.maskinportenmanagement.restserver.audit.Audit
 import no.kartverket.maskinportenmanagement.restserver.filtering.ExternalFiltering
 import no.kartverket.maskinportenmanagement.restserver.filtering.ExternalFilteringClient
 import no.kartverket.maskinportenmanagement.restserver.problem.ErrorResponse
@@ -31,8 +32,15 @@ internal fun testServer(
     digdir: OutgoingHttpClient,
     externalFiltering: ExternalFiltering,
     block: suspend ApplicationTestBuilder.() -> Unit,
+) = testServer(digdir, externalFiltering, Audit.Off, block)
+
+internal fun testServer(
+    digdir: OutgoingHttpClient,
+    externalFiltering: ExternalFiltering,
+    audit: Audit,
+    block: suspend ApplicationTestBuilder.() -> Unit,
 ) = testApplication {
-    application { module(testClient(digdir), externalFiltering) }
+    application { module(testClient(digdir), externalFiltering, audit = audit) }
     block()
 }
 

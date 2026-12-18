@@ -18,8 +18,11 @@ import io.ktor.server.routing.routing
 import io.ktor.utils.io.ExperimentalKtorApi
 import kotlinx.serialization.json.Json
 import no.kartverket.maskinportenmanagement.client.MaskinportenManagementClient
+import no.kartverket.maskinportenmanagement.restserver.audit.Audit
+import no.kartverket.maskinportenmanagement.restserver.audit.AuditConfig
 import no.kartverket.maskinportenmanagement.restserver.config.AppConfig
 import no.kartverket.maskinportenmanagement.restserver.config.DigdirConfig
+import no.kartverket.maskinportenmanagement.restserver.config.audit
 import no.kartverket.maskinportenmanagement.restserver.config.externalFiltering
 import no.kartverket.maskinportenmanagement.restserver.config.file
 import no.kartverket.maskinportenmanagement.restserver.config.loadApplicationConfig
@@ -36,6 +39,7 @@ fun main() {
     applicationConfig.file("logback.configFile")?.let { System.setProperty("logback.configurationFile", it) }
     val config = AppConfig.load(applicationConfig)
     val digdirConfig = DigdirConfig.load(applicationConfig)
+    val auditConfig = AuditConfig.load(applicationConfig)
 
     embeddedServer(Netty, port = config.port) {
         module(
@@ -43,6 +47,7 @@ fun main() {
             externalFiltering = externalFiltering(config),
             accessLog = config.accessLog,
             accessLogHealth = config.accessLogHealth,
+            audit = audit(auditConfig, digdirConfig.digdirEnvironment.name),
         )
     }.start(wait = true)
 }
@@ -53,6 +58,7 @@ fun Application.module(
     externalFiltering: ExternalFiltering,
     accessLog: Boolean = true,
     accessLogHealth: Boolean = false,
+    audit: Audit = Audit.Off,
 ) {
     installCallLogging(accessLog, accessLogHealth)
     install(ContentNegotiation) { json(Json(DefaultJson) { explicitNulls = false }) }
@@ -69,7 +75,7 @@ fun Application.module(
             call.respondText(spec, ContentType.Application.Json)
         }.hide()
 
-        scopes(client, externalFiltering)
-        scopeAccess(client, externalFiltering)
+        scopes(client, externalFiltering, audit)
+        scopeAccess(client, externalFiltering, audit)
     }
 }
